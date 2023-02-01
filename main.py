@@ -1,7 +1,10 @@
 import discord
 from commands.nsfw import handle_nsfw
+from dotenv import load_dotenv
+import os 
+load_dotenv()
 
-TOKEN = "<removed-discord-token>"
+TOKEN = os.getenv("TOKEN")
 intents = discord.Intents.default()
 intents.message_content = True
 
