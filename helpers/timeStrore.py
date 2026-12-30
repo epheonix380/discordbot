@@ -1,3 +1,4 @@
+import pytz
 from storage.models import TimeZone, Member, MemberTimeZoneMap
 from helpers.db import sync_to_async  # resilient wrapper: reconnects after a Postgres restart
 from storage.serializers import TimeMapSerializer
@@ -37,6 +38,8 @@ def setDefaultTimezone(uid, timezone):
 
 @sync_to_async
 def addTimezone(uid, timezone):
+    if not timezone or str(timezone) not in pytz.all_timezones_set:
+        return False
     member, memberCreated = Member.objects.get_or_create(member_id=uid)
     time_zone, timeCreated = TimeZone.objects.update_or_create(time_zone=str(timezone))
     timeMap, timeMapCreated = MemberTimeZoneMap.objects.update_or_create(member=member, time_zone=time_zone)

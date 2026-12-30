@@ -1,7 +1,11 @@
+from unittest.mock import AsyncMock, MagicMock
+from asgiref.sync import async_to_sync
 from django.test import TestCase
 from storage.models import Guild, TimeZone, Member, GuildMemberMap, MemberTimeZoneMap, BotIgnoreChannels
 from django.core.exceptions import ValidationError
 from django.db.utils import IntegrityError
+from commands.time import timeHandler
+from helpers.timeStrore import addTimezone
 
 # Create your tests here.
 
@@ -43,3 +47,86 @@ class MemberTestCase(TestCase):
         with self.assertRaises(IntegrityError):
             tz = Member.objects.create(member_id="123456789123456789")
             Member.full_clean(tz)
+
+
+class TimeAddCommandTestCase(TestCase):
+    def _make_message(self, content, author_id=123456789123456789):
+        message = MagicMock()
+        message.content = content
+        message.author = MagicMock()
+        message.author.id = author_id
+        message.channel = MagicMock()
+        message.channel.send = AsyncMock()
+        message.delete = AsyncMock()
+        return message
+
+    def test_time_add_typo_city_returns_error_and_does_not_persist(self):
+        message = self._make_message(",time add sydneny")
+        async_to_sync(timeHandler)(message)
+
+        message.channel.send.assert_awaited_once()
+        sent_text = message.channel.send.call_args.args[0]
+        self.assertNotEqual(sent_text, "Added!")
+        self.assertIn("sydneny", sent_text)
+        self.assertFalse(TimeZone.objects.filter(time_zone="").exists())
+        self.assertEqual(MemberTimeZoneMap.objects.count(), 0)
+
+    def test_time_add_missing_city_returns_error_and_does_not_persist(self):
+        message = self._make_message(",time add")
+        async_to_sync(timeHandler)(message)
+
+        message.channel.send.assert_awaited_once()
+        sent_text = message.channel.send.call_args.args[0]
+        self.assertNotEqual(sent_text, "Added!")
+        self.assertEqual(TimeZone.objects.count(), 0)
+        self.assertEqual(MemberTimeZoneMap.objects.count(), 0)
+
+    def test_time_add_valid_city_succeeds_and_persists(self):
+        message = self._make_message(",time add sydney")
+        async_to_sync(timeHandler)(message)
+
+        message.channel.send.assert_awaited_once_with("Added!")
+        self.assertTrue(
+            MemberTimeZoneMap.objects.filter(
+                member__member_id="123456789123456789",
+                time_zone__time_zone="Australia/Sydney",
+            ).exists()
+        )
+
+    def test_time_add_valid_multiword_and_extra_space_city_succeeds(self):
+        msg1 = self._make_message(",time add New York")
+        async_to_sync(timeHandler)(msg1)
+        msg1.channel.send.assert_awaited_once_with("Added!")
+        self.assertTrue(
+            MemberTimeZoneMap.objects.filter(
+                member__member_id="123456789123456789",
+                time_zone__time_zone="America/New_York",
+            ).exists()
+        )
+
+        msg2 = self._make_message(",time add  London")
+        async_to_sync(timeHandler)(msg2)
+        msg2.channel.send.assert_awaited_once_with("Added!")
+        self.assertTrue(
+            MemberTimeZoneMap.objects.filter(
+                member__member_id="123456789123456789",
+                time_zone__time_zone="Europe/London",
+            ).exists()
+        )
+
+    def test_time_add_duplicate_city_returns_error(self):
+        msg1 = self._make_message(",time add sydney")
+        async_to_sync(timeHandler)(msg1)
+        msg1.channel.send.assert_awaited_once_with("Added!")
+
+        msg2 = self._make_message(",time add sydney")
+        async_to_sync(timeHandler)(msg2)
+        msg2.channel.send.assert_awaited_once_with("There was an error")
+        self.assertEqual(MemberTimeZoneMap.objects.count(), 1)
+
+    def test_add_timezone_helper_rejects_invalid_timezone(self):
+        self.assertFalse(async_to_sync(addTimezone)("123456789123456789", ""))
+        self.assertFalse(async_to_sync(addTimezone)("123456789123456789", None))
+        self.assertFalse(async_to_sync(addTimezone)("123456789123456789", "sydneny"))
+        self.assertEqual(TimeZone.objects.count(), 0)
+        self.assertEqual(MemberTimeZoneMap.objects.count(), 0)
