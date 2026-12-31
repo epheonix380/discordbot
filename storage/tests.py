@@ -1,10 +1,10 @@
-from unittest.mock import AsyncMock, MagicMock
+from unittest.mock import AsyncMock, MagicMock, patch
 from asgiref.sync import async_to_sync
 from django.test import TestCase
 from storage.models import Guild, TimeZone, Member, GuildMemberMap, MemberTimeZoneMap, BotIgnoreChannels
 from django.core.exceptions import ValidationError
 from django.db.utils import IntegrityError
-from commands.time import timeHandler
+from commands.time import _match_timezone, timeHandler
 from helpers.timeStrore import addTimezone
 
 # Create your tests here.
@@ -114,19 +114,52 @@ class TimeAddCommandTestCase(TestCase):
             ).exists()
         )
 
-    def test_time_add_duplicate_city_returns_error(self):
+    def test_match_timezone_single_pass_priority_and_invalid(self):
+        self.assertIsNone(_match_timezone(""))
+        self.assertIsNone(_match_timezone(None))
+        self.assertIsNone(_match_timezone("sydneny"))
+        self.assertEqual(_match_timezone("UTC"), "UTC")
+        self.assertEqual(_match_timezone("America/New_York"), "America/New_York")
+        self.assertEqual(_match_timezone("Sydney"), "Australia/Sydney")
+        self.assertEqual(_match_timezone("sydn"), "Australia/Sydney")
+        self.assertEqual(_match_timezone("York"), "America/New_York")
+        # Verify priority order explicitly: exact > /{city} suffix > substring
+        with patch(
+            "commands.time.all_timezones",
+            ["Region/MyCitySub", "Region/City", "City"],
+        ):
+            self.assertEqual(_match_timezone("city"), "City")
+        with patch(
+            "commands.time.all_timezones",
+            ["Region/MyCitySub", "Region/City"],
+        ):
+            self.assertEqual(_match_timezone("city"), "Region/City")
+        with patch(
+            "commands.time.all_timezones",
+            ["Region/MyCitySub"],
+        ):
+            self.assertEqual(_match_timezone("city"), "Region/MyCitySub")
+
+    def test_time_add_duplicate_city_returns_helpful_message(self):
         msg1 = self._make_message(",time add sydney")
         async_to_sync(timeHandler)(msg1)
         msg1.channel.send.assert_awaited_once_with("Added!")
 
         msg2 = self._make_message(",time add sydney")
         async_to_sync(timeHandler)(msg2)
-        msg2.channel.send.assert_awaited_once_with("There was an error")
+        msg2.channel.send.assert_awaited_once_with(
+            "**sydney** (Australia/Sydney) is already in your timezones."
+        )
         self.assertEqual(MemberTimeZoneMap.objects.count(), 1)
 
-    def test_add_timezone_helper_rejects_invalid_timezone(self):
-        self.assertFalse(async_to_sync(addTimezone)("123456789123456789", ""))
-        self.assertFalse(async_to_sync(addTimezone)("123456789123456789", None))
-        self.assertFalse(async_to_sync(addTimezone)("123456789123456789", "sydneny"))
-        self.assertEqual(TimeZone.objects.count(), 0)
-        self.assertEqual(MemberTimeZoneMap.objects.count(), 0)
+    def test_add_timezone_helper_returns_added_then_exists(self):
+        self.assertEqual(
+            async_to_sync(addTimezone)("123456789123456789", "Australia/Sydney"),
+            "added",
+        )
+        self.assertEqual(
+            async_to_sync(addTimezone)("123456789123456789", "Australia/Sydney"),
+            "exists",
+        )
+        self.assertEqual(TimeZone.objects.count(), 1)
+        self.assertEqual(MemberTimeZoneMap.objects.count(), 1)

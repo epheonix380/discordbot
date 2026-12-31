@@ -11,14 +11,17 @@ def _match_timezone(city: str):
     if not city:
         return None
     city_lower = city.lower()
+    suffix_match = None
+    substring_match = None
     for timezone in all_timezones:
         tz_lower = timezone.lower()
-        if tz_lower == city_lower or tz_lower.endswith(f"/{city_lower}"):
+        if tz_lower == city_lower:
             return timezone
-    for timezone in all_timezones:
-        if city_lower in timezone.lower():
-            return timezone
-    return None
+        if suffix_match is None and tz_lower.endswith(f"/{city_lower}"):
+            suffix_match = timezone
+        elif substring_match is None and city_lower in tz_lower:
+            substring_match = timezone
+    return suffix_match or substring_match
 
 def timezone_finder(cityname:str):
     for timezone in all_timezones:
@@ -183,9 +186,11 @@ async def timeHandler(message:discord.Message):
                 if tempTimeZone is None:
                     await message.channel.send(f"Error, a city with name **{formatedCityName}** could not be found")
                 else:
-                    created = await addTimezone(message.author.id, tempTimeZone)
-                    if (created):
+                    result = await addTimezone(message.author.id, tempTimeZone)
+                    if result == "added":
                         await message.channel.send("Added!")
+                    elif result == "exists":
+                        await message.channel.send(f"**{formatedCityName}** ({tempTimeZone}) is already in your timezones.")
                     else:
                         await message.channel.send("There was an error")
         elif (instruction[1] == "remove"):
