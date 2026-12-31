@@ -39,8 +39,8 @@ def setDefaultTimezone(uid, timezone):
 def addTimezone(uid, timezone):
     member, memberCreated = Member.objects.get_or_create(member_id=uid)
     time_zone, timeCreated = TimeZone.objects.update_or_create(time_zone=str(timezone))
-    timeMap, timeMapCreated = MemberTimeZoneMap.objects.update_or_create(member=member, time_zone=time_zone)
-    return timeMapCreated
+    timeMap, timeMapCreated = MemberTimeZoneMap.objects.get_or_create(member=member, time_zone=time_zone)
+    return "added" if timeMapCreated else "exists"
 
 @sync_to_async
 def removeTimezone(uid, timezone):

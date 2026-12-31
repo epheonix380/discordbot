@@ -6,6 +6,23 @@ from helpers.timeStrore import getDefaultTimezone, setDefaultTimezone, addTimezo
 from pytz import all_timezones
 from fuzzyfinder import fuzzyfinder
 
+def _match_timezone(city: str):
+    """Return a matching pytz timezone name for a city or zone query, or None."""
+    if not city:
+        return None
+    city_lower = city.lower()
+    suffix_match = None
+    substring_match = None
+    for timezone in all_timezones:
+        tz_lower = timezone.lower()
+        if tz_lower == city_lower:
+            return timezone
+        if suffix_match is None and tz_lower.endswith(f"/{city_lower}"):
+            suffix_match = timezone
+        elif substring_match is None and city_lower in tz_lower:
+            substring_match = timezone
+    return suffix_match or substring_match
+
 def timezone_finder(cityname:str):
     for timezone in all_timezones:
         if re.search(f"[\w\_]*\/{cityname.lower()}",timezone.lower()) is not None:
@@ -159,18 +176,23 @@ async def timeHandler(message:discord.Message):
                         timeZone = pytz.timezone(timezone)
                 await setDefaultTimezone(message.author.id, tempTimeZone)  
         elif (instruction[1] == "add"):
-            city = "_".join(instruction[2::]).strip()
-            tempTimeZone = ""
-            from pytz import all_timezones
-            for timezone in all_timezones:
-                if city.lower() in timezone.lower():
-                    tempTimeZone = timezone
-                    timeZone = pytz.timezone(timezone)
-            created = await addTimezone(message.author.id, tempTimeZone)  
-            if (created):
-                await message.channel.send("Added!")
+            city_parts = [part for part in instruction[2::] if part]
+            city = "_".join(city_parts).strip()
+            formatedCityName = " ".join(city_parts).strip()
+            if not city:
+                await message.channel.send("Error, please specify a city name: `,time add <City name>`")
             else:
-                await message.channel.send("There was an error")
+                tempTimeZone = _match_timezone(city)
+                if tempTimeZone is None:
+                    await message.channel.send(f"Error, a city with name **{formatedCityName}** could not be found")
+                else:
+                    result = await addTimezone(message.author.id, tempTimeZone)
+                    if result == "added":
+                        await message.channel.send("Added!")
+                    elif result == "exists":
+                        await message.channel.send(f"**{formatedCityName}** ({tempTimeZone}) is already in your timezones.")
+                    else:
+                        await message.channel.send("There was an error")
         elif (instruction[1] == "remove"):
             city = "_".join(instruction[2::]).strip()
             tempTimeZone = ""
