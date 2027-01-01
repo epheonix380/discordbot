@@ -11,8 +11,10 @@ https://docs.djangoproject.com/en/4.0/ref/settings/
 """
 
 from pathlib import Path
-import dj_database_url
+import logging
 import os
+
+import dj_database_url
 
 from django.core.management.utils import get_random_secret_key
 
@@ -30,10 +32,8 @@ SECRET_KEY = os.getenv("SECRET_KEY") or get_random_secret_key()
 # SECURITY WARNING: don't run with debug turned on in production!
 if "DEBUG" in os.environ:
     DEBUG = True
-    print("Dev")
 else:
     DEBUG = False
-    print("Production")
 
 if "ENVIRONMENT" in os.environ:
     DEBUG = False
@@ -97,8 +97,7 @@ DATABASES = {
         'NAME': BASE_DIR / 'db.sqlite3',
     }
 }
-if (DEBUG==False):
-    print("ACTIVATION")
+if not DEBUG:
     # conn_max_age=0: do NOT keep persistent connections. The bot is a
     # long-running process with no HTTP request cycle, so Django never gets a
     # chance to reap a connection that died (e.g. when the host Postgres
@@ -110,6 +109,10 @@ if (DEBUG==False):
     # connection before use as a second line of defence.
     db_from_env = dj_database_url.config(conn_max_age=0, conn_health_checks=True)
     DATABASES['default'].update(db_from_env)
+
+# A missing ENVIRONMENT or DATABASE_URL silently means an empty sqlite database,
+# so always say which one is in use.
+logging.getLogger(__name__).info("Database: %s", DATABASES['default']['ENGINE'])
 
 # Password validation
 # https://docs.djangoproject.com/en/4.0/ref/settings/#auth-password-validators

@@ -11,6 +11,9 @@ updates:
         update-types: [ version-update:semver-major, version-update:semver-minor ]
       - dependency-name: django-stubs
         update-types: [ version-update:semver-major, version-update:semver-minor ]
+      # Newer ones need a newer django-stubs.
+      - dependency-name: djangorestframework-stubs
+        update-types: [ version-update:semver-major, version-update:semver-minor ]
     groups:
       # One PR for the routine updates. Major versions get a PR each.
       minor-and-patch:

@@ -6,7 +6,7 @@ from helpers.timeStrore import getDefaultTimezone, setDefaultTimezone, addTimezo
 from pytz import all_timezones
 from fuzzyfinder import fuzzyfinder
 
-def _match_timezone(city: str):
+def _match_timezone(city: str | None) -> str | None:
     """Return a matching pytz timezone name for a city or zone query, or None."""
     if not city:
         return None
@@ -40,14 +40,14 @@ async def timeHandler(message:discord.Message):
         #,time
         content = ""
         timezones = await getTimezones(message.author.id)
-        for timezone in timezones:
-            if (timezone['time_zone'] == ""):
+        for saved in timezones:
+            if (saved['time_zone'] == ""):
                 continue
-            timeZone = pytz.timezone(timezone['time_zone'])
+            timeZone = pytz.timezone(saved['time_zone'])
             convertedTime = datetime.datetime.now().astimezone(timeZone)
-            cityName = timezone['time_zone']
-            if ("/" in timezone['time_zone']):
-                cityName = timezone['time_zone'].split('/')[1]
+            cityName = saved['time_zone']
+            if ("/" in saved['time_zone']):
+                cityName = saved['time_zone'].split('/')[1]
             content += f"Time in {cityName} is " + convertedTime.strftime(timeFormat)+ "\n"
         if (content == ""):
             content = "We found no timezones for your user, please use ,time add <City name> to add timezones"

@@ -12,7 +12,6 @@ from django.conf import settings
 import os
 import re
 from automod.nsfw import handle_nsfw, handel_regex_nsfw
-from backend import brocken as notSettings
 from typing import List
 import json
 
@@ -62,7 +61,7 @@ async def on_message(message: discord.Message):
         elif message.content.startswith(",help") or message.content.startswith("help"):
             await helpHandler(message=message)
         elif message.content.startswith(",choose") or message.content.startswith("choose"):
-            await choices(message=message, client=client)
+            await choices(message=message)
         elif message.content.startswith(",choices") or message.content.startswith("choices"):
             await saveChoices(message=message)
         return
@@ -92,7 +91,7 @@ async def on_message(message: discord.Message):
     elif message.content.startswith(",admin"):
         await admin(message=message)
     elif message.content.startswith(",choose"):
-        await choices(message=message, client=client)
+        await choices(message=message)
     elif message.content.startswith(",choices"):
         await saveChoices(message=message)
     elif message.content.startswith(",activity"):

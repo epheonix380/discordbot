@@ -26,6 +26,7 @@ import os
 import sys
 import time
 from pathlib import Path
+from typing import TextIO, cast
 
 LOG_DIR = Path(os.getenv("LOG_DIR", "/app/logs"))
 IMAGE_DIR = Path(os.getenv("IMAGE_DIR", os.getcwd()))
@@ -43,25 +44,26 @@ log = logging.getLogger("discordbot.maintenance")
 class _StreamToLogger:
     """File-like shim so legacy print()/tracebacks land in the log file too."""
 
-    def __init__(self, logger, level):
+    def __init__(self, logger: logging.Logger, level: int) -> None:
         self._logger = logger
         self._level = level
         self._buffer = ""
 
-    def write(self, message):
+    def write(self, message: str) -> int:
         self._buffer += message
         while "\n" in self._buffer:
             line, self._buffer = self._buffer.split("\n", 1)
             if line:
                 self._logger.log(self._level, line)
+        return len(message)
 
-    def flush(self):
+    def flush(self) -> None:
         if self._buffer.strip():
             self._logger.log(self._level, self._buffer.strip())
         self._buffer = ""
 
 
-def setup_logging():
+def setup_logging() -> None:
     """Configure root logging. Call once, as early as possible in main()."""
     LOG_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -89,8 +91,8 @@ def setup_logging():
 
     # Route bare print() and any library that writes to stdout/stderr (e.g.
     # apscheduler's uncaught tracebacks) into the same log stream.
-    sys.stdout = _StreamToLogger(logging.getLogger("stdout"), logging.INFO)
-    sys.stderr = _StreamToLogger(logging.getLogger("stderr"), logging.ERROR)
+    sys.stdout = cast(TextIO, _StreamToLogger(logging.getLogger("stdout"), logging.INFO))
+    sys.stderr = cast(TextIO, _StreamToLogger(logging.getLogger("stderr"), logging.ERROR))
 
     logging.getLogger("discord").setLevel(logging.INFO)
     log.info(
@@ -99,7 +101,7 @@ def setup_logging():
     )
 
 
-def cleanup_old_files():
+def cleanup_old_files() -> tuple[int, int]:
     """Delete generated images and stale logs older than FILE_MAX_AGE_MIN.
 
     Safe to call on a schedule. Never raises: a hygiene task must not be able to

@@ -99,12 +99,11 @@ async def handleGym(message:discord.Message, client:discord.Client):
                 await message.channel.send(f"Your current checkin time is: {formatedTime}")
         elif instructions[1] == "checkin":
             
-            defaultTimezone = await getDefaultTimezone(message.author.id)
-            if defaultTimezone is None:
-                defaultTimezone = datetime.timezone.utc
-            else:
+            zoneName = await getDefaultTimezone(message.author.id)
+            defaultTimezone: datetime.tzinfo = datetime.timezone.utc
+            if zoneName is not None:
                 try:
-                    defaultTimezone = pytz.timezone(defaultTimezone)
+                    defaultTimezone = pytz.timezone(zoneName)
                 except:
                     defaultTimezone = datetime.timezone.utc
             memberTime:datetime.datetime = datetime.datetime.now(tz=defaultTimezone)
@@ -261,12 +260,11 @@ async def handleDailyGym(client: discord.Client):
     time.sleep(0)
     for member in members:
         time.sleep(0)
-        defaultTimezone = await getDefaultTimezone(str(member["member_id"]))
-        if defaultTimezone is None:
-            defaultTimezone = datetime.timezone.utc
-        else:
+        zoneName = await getDefaultTimezone(str(member["member_id"]))
+        defaultTimezone: datetime.tzinfo = datetime.timezone.utc
+        if zoneName is not None:
             try:
-                defaultTimezone = pytz.timezone(defaultTimezone)
+                defaultTimezone = pytz.timezone(zoneName)
             except:
                 defaultTimezone = datetime.timezone.utc
         memberTime = datetime.datetime.now(tz=defaultTimezone)

@@ -30,7 +30,7 @@ async def saveHeroName(interaction : discord.Interaction, hero:str):
 
 async def guessHero(interaction:discord.Interaction, hero:str):
     guild_id = interaction.guild_id
-    if (not await getHeroGuessed(guild_id)):
+    if guild_id is not None and (not await getHeroGuessed(guild_id)):
         name = await getHeroName(guild_id)
         if name == hero:
             guess = await getHeroGuessCount(guild_id)
@@ -41,7 +41,8 @@ async def guessHero(interaction:discord.Interaction, hero:str):
             message = await interaction.channel.send(f"<@{interaction.user.id}> guessed {hero}")
             await message.add_reaction("❌")
         await interaction.response.send_message("Guessed", ephemeral=True)
-    await interaction.response.send_message("No Guess the Hero game detected :(")
+    else:
+        await interaction.response.send_message("No Guess the Hero game detected :(")
 
 async def guessTheHeroHandler(message: discord.Message):
     arr = []
@@ -53,7 +54,7 @@ async def guessTheHeroHandler(message: discord.Message):
         url = await getHeroImage(message.guild.id)
         await message.channel.send(url)
     elif len(instruction) == 1 and instruction[0] == ",reveal":
-        if message.reference is not None:
+        if message.reference is not None and message.reference.message_id is not None:
             name = await getHeroNameViaMsgId(message.guild.id, message.reference.message_id)
             await setHeroGuessedViaMsgId(message.guild.id, message.reference.message_id)
         else:
@@ -63,7 +64,7 @@ async def guessTheHeroHandler(message: discord.Message):
         await message.channel.send(f"The hero was **{name}**")
     elif len(instruction) == 1 and instruction[0] == ",clue":
         count = await getHeroClueCount(message.guild.id)
-        name = await getHeroName(message.guild.id)
+        name = await getHeroName(message.guild.id) or ""
         if count == 0:
             clue = str(await getHeroField(name, "primary_attr"))
             await message.channel.send(f"The main attribute of the hero is {clue}")
@@ -86,7 +87,7 @@ async def guessTheHeroHandler(message: discord.Message):
         pk = await setHeroImage(guild_id, url, message.id, message.author.id)
         channel = await message.author.create_dm()
         await message.reply(f"A guess the hero image was detected, do you wish to input the hero name?\n{url}\nIf so please use /hero")
-    elif message.reference is not None:
+    elif message.reference is not None and message.reference.message_id is not None:
         reference = message.reference.message_id
         name = await getHeroNameViaMsgId(message.guild.id, reference)
         if (name is not None and name != "") and (not await getHeroGuessedViaMsgId(message.guild.id, reference)):
@@ -95,10 +96,10 @@ async def guessTheHeroHandler(message: discord.Message):
                     arr.append(match.group(0))
             if (len(arr)>0):
                 await setHeroGuessedViaMsgId(message.guild.id, reference)
-                guessCount = str(await getHeroGuessCountViaMsgId(message.guild.id, message.id))
+                guessCount = str(await getHeroGuessCountViaMsgId(message.guild.id, reference))
                 await message.reply(f"Correct the hero was **{name}**, correctly guess in {guessCount} guesses")
             else:
-                await addGuessCountViaMsgId(message.guild.id, message.id)
+                await addGuessCountViaMsgId(message.guild.id, reference)
                 await message.add_reaction("❌")
         else:
             await message.channel.send("We could not find that guess the hero message.")

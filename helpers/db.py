@@ -40,15 +40,20 @@ Both the bare `@sync_to_async` and the parameterised
 `sync_to_async(func)(...)` call form.
 """
 
+from collections.abc import Callable, Coroutine
 from functools import wraps
+from typing import Any, ParamSpec, TypeVar, overload
 
 from asgiref.sync import sync_to_async as _asgiref_sync_to_async
 from django.db import close_old_connections
 
+P = ParamSpec("P")
+R = TypeVar("R")
 
-def _guard(fn):
+
+def _guard(fn: Callable[P, R]) -> Callable[P, R]:
     @wraps(fn)
-    def guarded(*args, **kwargs):
+    def guarded(*args: P.args, **kwargs: P.kwargs) -> R:
         # Runs inside the sync executor thread, the same thread the ORM query
         # runs in, so it operates on that thread's connection.
         close_old_connections()
@@ -60,7 +65,7 @@ def _guard(fn):
     return guarded
 
 
-def sync_db(func):
+def sync_db(func: Callable[P, R]) -> Callable[P, R]:
     """Same connection guard, for code that is ALREADY on a worker thread.
 
     `sync_to_async` is for coroutines hopping into the ORM. Some callers are
@@ -71,11 +76,28 @@ def sync_db(func):
     return _guard(func)
 
 
-def sync_to_async(func=None, **kwargs):
+@overload
+def sync_to_async(
+    func: Callable[P, R], *, thread_sensitive: bool = True
+) -> Callable[P, Coroutine[Any, Any, R]]: ...
+
+
+@overload
+def sync_to_async(
+    func: None = None, *, thread_sensitive: bool = True
+) -> Callable[[Callable[P, R]], Callable[P, Coroutine[Any, Any, R]]]: ...
+
+
+def sync_to_async(
+    func: Callable[P, R] | None = None, *, thread_sensitive: bool = True
+) -> (
+    Callable[P, Coroutine[Any, Any, R]]
+    | Callable[[Callable[P, R]], Callable[P, Coroutine[Any, Any, R]]]
+):
     """Resilient stand-in for asgiref.sync.sync_to_async for DB work."""
 
-    def decorator(fn):
-        return _asgiref_sync_to_async(_guard(fn), **kwargs)
+    def decorator(fn: Callable[P, R]) -> Callable[P, Coroutine[Any, Any, R]]:
+        return _asgiref_sync_to_async(_guard(fn), thread_sensitive=thread_sensitive)
 
     if func is not None:
         # Used as `@sync_to_async` or `sync_to_async(fn)`.
