@@ -39,7 +39,7 @@ if "ENVIRONMENT" in os.environ:
     DEBUG = False
 
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS: list[str] = []
 
 
 # Application definition

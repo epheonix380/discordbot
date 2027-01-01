@@ -5,6 +5,12 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    ignore:
+      # Stay on the 5.2 LTS. Moving to the next one is a deliberate change.
+      - dependency-name: django
+        update-types: [ version-update:semver-major, version-update:semver-minor ]
+      - dependency-name: django-stubs
+        update-types: [ version-update:semver-major, version-update:semver-minor ]
     groups:
       # One PR for the routine updates. Major versions get a PR each.
       minor-and-patch:

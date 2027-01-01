@@ -8,8 +8,8 @@ keeping the bot **alive and healthy** day to day.
 
 ## 1. What it is
 
-A single-instance Discord bot (`main.py`, discord.py 2.3.2) that also embeds a
-**Django 4.2.9** app (`backend/`, `storage/`) for its database models. It runs in
+A single-instance Discord bot (`main.py`, Python 3.13, discord.py 2.7) that also embeds a
+**Django 5.2 LTS** app (`backend/`, `storage/`) for its database models. It runs in
 Docker via `docker-compose.yml`, supervised by systemd + a watchdog.
 
 - **One instance only.** Two instances double-handle every Discord event. The

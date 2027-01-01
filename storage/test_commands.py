@@ -41,9 +41,11 @@ def http_error(kind: type, status: int) -> discord.HTTPException:
 
 class AdminTestCase(TransactionTestCase):
     def member(self, allowed: bool) -> MagicMock:
-        return MagicMock(
+        member = MagicMock(
             spec=discord.Member, guild_permissions=discord.Permissions(manage_guild=allowed)
         )
+        member.guild = MagicMock(id=222)
+        return member
 
     def test_member_without_permission_is_refused(self) -> None:
         message = make_message(",admin nsfw <#444>", self.member(False))
@@ -70,9 +72,7 @@ class AdminTestCase(TransactionTestCase):
 
 class HeroListTestCase(SimpleTestCase):
     def setUp(self) -> None:
-        patcher = patch.object(dota2Heroes, "_heroes", [])
-        patcher.start()
-        self.addCleanup(patcher.stop)
+        self.enterContext(patch.object(dota2Heroes, "_heroes", []))
 
     def test_outage_is_survived_and_then_retried(self) -> None:
         interaction = MagicMock()
@@ -146,7 +146,7 @@ class ClockTestCase(SimpleTestCase):
     def test_tomorrow_keeps_the_clock_time_across_dst(self) -> None:
         zone = pytz.timezone("America/New_York")
         now = zone.localize(datetime.datetime(2026, 3, 7, 12, 0))  # noqa: DTZ001 - localize adds it
-        time = nextOccurrence(datetime.time(hour=9), now)
+        time = nextOccurrence(datetime.time(hour=9), zone, now)
         self.assertEqual(time.isoformat(), "2026-03-08T09:00:00-04:00")
 
 
@@ -156,7 +156,7 @@ class ReminderDeliveryTestCase(TransactionTestCase):
         self.channel = MagicMock(send=AsyncMock())
         self.client_ = MagicMock(
             fetch_user=AsyncMock(return_value=self.user),
-            fetch_channel=AsyncMock(return_value=self.channel),
+            get_partial_messageable=MagicMock(return_value=self.channel),
         )
 
     def create(self, age: datetime.timedelta, **fields: Any) -> MemberReminder:  # noqa: ANN401

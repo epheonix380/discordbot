@@ -13,13 +13,13 @@ Needs a migrated database, but no Discord token:
     python manage.py migrate
     python scripts/smoke_test.py
 """
-import asyncio
 import os
 import runpy
 import sys
 import tempfile
 import traceback
 from pathlib import Path
+from typing import Any
 from unittest.mock import AsyncMock, MagicMock
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -38,18 +38,18 @@ from discord import app_commands
 
 EXPECTED_COMMANDS = {"test", "hero", "ping", "guess"}
 
-trees = []
+trees: list[app_commands.CommandTree] = []
 passed = False
 
 _tree_init = app_commands.CommandTree.__init__
 
 
-def record_tree(self: app_commands.CommandTree, *args: object, **kwargs: object) -> None:
+def record_tree(self: app_commands.CommandTree, *args: Any, **kwargs: Any) -> None:  # noqa: ANN401
     _tree_init(self, *args, **kwargs)
     trees.append(self)
 
 
-async def check(client: discord.Client) -> None:
+async def check(client: Any) -> None:  # noqa: ANN401
     names = {command.name for command in trees[0].get_commands()}
     missing = EXPECTED_COMMANDS - names
     assert not missing, f"slash commands not registered: {missing}"
@@ -75,16 +75,15 @@ async def fake_start(self: discord.Client, *args: object, **kwargs: object) -> N
         passed = True
     except BaseException:  # noqa: BLE001 - anything at all is a failure
         traceback.print_exc(file=sys.__stderr__)
-    finally:
-        # main.py ends in loop.run_forever(); this lets it return.
-        asyncio.get_running_loop().stop()
+    # Returning ends main.py, as if the bot had shut down.
 
 
-app_commands.CommandTree.__init__ = record_tree
-discord.Client.start = fake_start
+setattr(app_commands.CommandTree, "__init__", record_tree)  # noqa: B010
+setattr(discord.Client, "start", fake_start)  # noqa: B010
 requests.get = MagicMock(side_effect=requests.ConnectionError("offline"))
 
 runpy.run_path(str(ROOT / "main.py"), run_name="__main__")
 
-sys.__stdout__.write("Smoke test passed\n" if passed else "Smoke test FAILED\n")
+# main.py redirects stdout into its log, so write to the real one.
+os.write(1, b"Smoke test passed\n" if passed else b"Smoke test FAILED\n")
 sys.exit(0 if passed else 1)

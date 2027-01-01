@@ -33,7 +33,7 @@ RUN cargo install librespot --version 0.8.0 --locked \
     --no-default-features --features rustls-tls-webpki-roots \
     --root /out
 
-FROM python:3.9.25-slim-bookworm
+FROM python:3.13.18-slim-bookworm
 
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \

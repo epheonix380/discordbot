@@ -33,12 +33,14 @@ opening an issue.
 - **Use timezone-aware datetimes.**
 - **Commit the migration with the model change** (`python manage.py makemigrations`).
 
-Ruff enforces all of these except the migration rule. Its configuration is in
-[ruff.toml](ruff.toml).
+CI enforces all of these. Ruff ([ruff.toml](ruff.toml)) checks the rules, mypy
+([mypy.ini](mypy.ini)) checks that the types are right, and the tests job fails on a
+missing migration.
 
 ### Older files
 
-Code written before these rules is exempted file by file in `ruff.toml`. When you
+Code written before these rules is exempted file by file in `ruff.toml` and
+`mypy.ini`. When you
 work on one of those files, fix what you touch and remove the exemptions that no
 longer apply. Don't add new ones.
 

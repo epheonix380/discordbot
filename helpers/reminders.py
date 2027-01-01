@@ -52,8 +52,8 @@ def finishReminder(reminder: MemberReminder, now: datetime.datetime) -> None:
 
 
 async def sendReminder(client: discord.Client, reminder: MemberReminder) -> None:
-    if reminder.target is not None:
-        channel = await client.fetch_channel(int(reminder.origin_channel))
+    if reminder.target is not None and reminder.origin_channel is not None:
+        channel = client.get_partial_messageable(int(reminder.origin_channel))
         await channel.send(
             f"<@{reminder.target}> reminder to {reminder.reminder_text}",
             allowed_mentions=SAFE_MENTIONS,
@@ -129,14 +129,16 @@ def parseClock(text: str) -> Optional[datetime.time]:
     return datetime.time(hour=hour, minute=minute)
 
 
-def nextOccurrence(clock: datetime.time, now: datetime.datetime) -> datetime.datetime:
-    """The next time a local clock shows this, in the pytz time zone of `now`."""
-    day = now.date()
-    time = now.tzinfo.localize(datetime.datetime.combine(day, clock))
+def nextOccurrence(
+    clock: datetime.time, zone: pytz.BaseTzInfo, now: datetime.datetime
+) -> datetime.datetime:
+    """The next time a clock in this time zone shows this."""
+    day = now.astimezone(zone).date()
+    time = zone.localize(datetime.datetime.combine(day, clock))
     if time <= now:
         # Localized again rather than adding 24 hours, which is wrong across DST.
         day += datetime.timedelta(days=1)
-        time = now.tzinfo.localize(datetime.datetime.combine(day, clock))
+        time = zone.localize(datetime.datetime.combine(day, clock))
     return time
 
 
@@ -150,6 +152,9 @@ CLOCK_PHRASE = re.compile(
 
 
 async def handleReminderAdd(message: discord.Message) -> None:
+    if message.guild is None:
+        return
+
     async def reply(content: str) -> None:
         await message.channel.send(content, allowed_mentions=SAFE_MENTIONS)
 
@@ -181,13 +186,15 @@ async def handleReminderAdd(message: discord.Message) -> None:
         time = datetime.datetime.now(tz=datetime.timezone.utc) + delay
         confirmation = f"I'll remind {who} in {duration.group(1).strip()} to {text}"
     else:
-        parsed = parseClock(clock.group(1))
+        parsed = parseClock(when.group(1))
         if parsed is None:
             return await reply(USAGE)
         timezone = await getDefaultTimezone(message.author.id)
         if timezone is None:
             return await reply(NO_TIMEZONE)
-        time = nextOccurrence(parsed, datetime.datetime.now(tz=pytz.timezone(timezone)))
+        time = nextOccurrence(
+            parsed, pytz.timezone(timezone), datetime.datetime.now(tz=datetime.timezone.utc)
+        )
         timeFormat = await getFormat(message.author.id)
         confirmation = f"I'll remind {who} at {time.strftime(timeFormat)} to {text}"
 

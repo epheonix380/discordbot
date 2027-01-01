@@ -1,4 +1,4 @@
-target-version = "py39"
+target-version = "py313"
 extend-exclude = ["storage/migrations"]
 
 [lint]
@@ -59,7 +59,7 @@ ignore = [
 "helpers/statsStore.py" = ["ANN001", "ANN201", "DTZ005", "F401"]
 "helpers/timeStrore.py" = ["ANN001", "ANN201"]
 "helpers/timeUtils.py" = ["ANN201"]
-"main.py" = ["ANN201", "ASYNC230", "E402", "E722", "F401", "F811", "F841", "RUF006", "S108", "T201"]
+"main.py" = ["ANN201", "ASYNC230", "E402", "E722", "F401", "F811", "F841", "S108", "T201"]
 "manage.py" = ["ANN201"]
 "music/commands.py" = ["ANN001", "ANN002", "ANN201", "ANN202"]
 "music/credentials.py" = ["ANN001", "ANN201", "ANN202"]
@@ -70,7 +70,6 @@ ignore = [
 "music/spotify_auth.py" = ["ANN001", "ANN201", "ANN202", "ANN204", "S105", "S310"]
 "nudity/__init__.py" = ["F401"]
 "nudity/nudenet.py" = ["ANN001", "ANN201", "ANN202", "ANN204", "B006"]
-"storage/models.py" = ["DTZ005"]
 "storage/serializers.py" = ["ANN001", "ANN201"]
 "storage/tests.py" = ["ANN001", "ANN201", "ANN202", "F401"]
 "storage/views.py" = ["F401"]

@@ -20,14 +20,16 @@ jobs:
   lint:
     name: Lint
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
     - uses: actions/checkout@v7
     - uses: actions/setup-python@v7
       with:
         python-version-file: .python-version
-    - run: pip install -r requirements-dev.txt
+        cache: pip
+    - run: pip install -r requirements.txt -r requirements-dev.txt
     - run: ruff check --output-format=github .
+    - run: mypy .
 
   secrets:
     name: Secret scan
@@ -44,8 +46,8 @@ jobs:
 
   test:
     name: Tests
-    # Pinned: ubuntu-latest moved to a release with no Python 3.9 build, which
-    # broke every run with "Version 3.9 with arch x64 not found".
+    # Pinned: ubuntu-latest once moved to a release without our Python version,
+    # which broke every run.
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     services:
@@ -71,6 +73,8 @@ jobs:
       run: pip install -r requirements.txt
     - name: Django system check
       run: python manage.py check
+    - name: Check for missing migrations
+      run: python manage.py makemigrations --check --dry-run
     - name: Run the test suite
       run: python manage.py test
 

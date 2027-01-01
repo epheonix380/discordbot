@@ -1,7 +1,11 @@
 from django.db import models
 import pytz
 import datetime
-TIMEZONES = tuple(zip(pytz.all_timezones, pytz.all_timezones))
+
+def timezone_choices() -> list[tuple[str, str]]:
+    # A function, so that migrations refer to it by name. As a plain list, every
+    # pytz update would need a migration.
+    return [(name, name) for name in pytz.all_timezones]
 
 # Create your models here.
 
@@ -58,7 +62,7 @@ class WeightedGuildActivity(models.Model):
     endingMessage = models.CharField(max_length=32, default="")
 
 class TimeZone(models.Model):
-    time_zone = models.CharField(max_length=32, choices=TIMEZONES)
+    time_zone = models.CharField(max_length=32, choices=timezone_choices)
 
 class Member(models.Model):
     member_id = models.CharField(max_length=24, unique=True)
@@ -66,7 +70,7 @@ class Member(models.Model):
     time_format = models.CharField(max_length=64, default="%H:%M on %d-%m-%Y")
     isGym = models.BooleanField(default=False)
     gymCheckinTime = models.TimeField(default=datetime.time(hour=22))
-    lastGymCheckinDate = models.DateField(default=datetime.datetime.now().date())
+    lastGymCheckinDate = models.DateField(default=datetime.date.today)
 
 class MemberPlaylist(models.Model):
     member_id = models.ForeignKey(Member, on_delete=models.CASCADE)

@@ -204,10 +204,20 @@ scheduler.add_job(tick, 'interval', minutes=5)
 scheduler.add_job(reminder_job, 'interval', minutes=1)
 # Run cleanup shortly after boot and every 5 minutes thereafter.
 scheduler.add_job(cleanup_job, 'interval', minutes=5, next_run_time=datetime.now(timezone.utc) + timedelta(seconds=30))
-scheduler.start()
-loop = asyncio.get_event_loop()
-loop.create_task(client.start(TOKEN))
-loop.create_task(heartbeat())
-loop.run_forever()
 
 
+async def run() -> None:
+    scheduler.start()
+    # Keep the reference: asyncio may otherwise drop a running task.
+    heartbeat_task = asyncio.create_task(heartbeat())
+    try:
+        async with client:
+            await client.start(TOKEN)
+    finally:
+        heartbeat_task.cancel()
+
+
+if __name__ == '__main__':
+    if not TOKEN:
+        raise SystemExit("TOKEN is not set. Copy .env.example to .env and fill it in.")
+    asyncio.run(run())

@@ -32,9 +32,9 @@ async def admin(message: discord.Message) -> None:
         return
 
     if len(instruction) == 2:
-        channel = await getChannel(message.guild.id)
+        channel = await getChannel(message.author.guild.id)
         if channel is None:
             channel = f"No {setting} channel found, please use ,admin {setting} <channel id> to set the channel"
         await message.channel.send(channel)
     else:
-        await setChannel(message.guild.id, instruction[2])
+        await setChannel(message.author.guild.id, instruction[2])

@@ -51,12 +51,12 @@ set up. It is reset whenever the container is recreated.
 
 ### Running without Docker
 
-This is quicker to iterate on. It needs Python 3.9, the Postgres client headers
+This is quicker to iterate on. It needs Python 3.13, the Postgres client headers
 (`libpq-dev` on Debian and Ubuntu) and a C compiler. `,play` also needs `ffmpeg`
 and `librespot`.
 
 ```bash
-python3.9 -m venv .venv && source .venv/bin/activate
+python3.13 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt -r requirements-dev.txt
 python manage.py migrate
 python main.py
@@ -68,6 +68,7 @@ CI runs these on every pull request, and also builds the Docker image:
 
 ```bash
 ruff check .
+mypy .
 python manage.py test
 python scripts/smoke_test.py   # starts the bot without connecting to Discord
 ```

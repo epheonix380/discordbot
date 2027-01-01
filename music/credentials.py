@@ -29,7 +29,7 @@ class NotLinkedError(Exception):
     """No usable Spotify credentials are stored for this member."""
 
 
-_locks = {}
+_locks: dict[str, threading.Lock] = {}
 _locks_guard = threading.Lock()
 
 
