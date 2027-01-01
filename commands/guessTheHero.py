@@ -5,18 +5,19 @@ from discord import ui
 from discord import ButtonStyle
 from discord.ui.text_input import TextStyle
 from helpers.gthStore import getHeroGuessedViaMsgId, getHeroGuessCountViaMsgId, addGuessCountViaMsgId, getHeroClueCount, getHeroGuessCount,addGuessCount, addClueCount, setHeroNameViaUserId,setHeroGuessedViaMsgId, getHeroNameViaMsgId, getHeroReady, setHeroImage, setHeroName, getHeroName, setHeroGuessed, getHeroImage,getHeroGuessed
-from helpers.dota2Heroes import getDota2HeroesList, getHeroAttr, getHeroAttack, getHeroLegs
+from helpers.dota2Heroes import getHeroField, getHeroNames
 from discord import app_commands
 
-heroes = getDota2HeroesList()
-
 async def auto_complete(interaction: discord.Interaction, current: str) -> List[app_commands.Choice[str]]:
-    
+    heroes = await getHeroNames()
     choices = [discord.app_commands.Choice(name=choice, value=choice) for choice in heroes if current.lower() in choice.lower()][:25]
     return choices
 
 async def saveHeroName(interaction : discord.Interaction, hero:str):
-    if hero in heroes:
+    heroes = await getHeroNames()
+    if not heroes:
+        await interaction.response.send_message("The hero list is unavailable right now, please try again later", ephemeral=True)
+    elif hero in heroes:
         user_id = interaction.user.id
         success = await setHeroNameViaUserId(user_id, hero)
         if success:
@@ -54,7 +55,7 @@ async def guessTheHeroHandler(message: discord.Message):
     elif len(instruction) == 1 and instruction[0] == ",reveal":
         if message.reference is not None:
             name = await getHeroNameViaMsgId(message.guild.id, message.reference.message_id)
-            await setHeroGuessedViaMsgId(message.guild.id, reference)
+            await setHeroGuessedViaMsgId(message.guild.id, message.reference.message_id)
         else:
 
             name = await getHeroName(message.guild.id)
@@ -64,13 +65,13 @@ async def guessTheHeroHandler(message: discord.Message):
         count = await getHeroClueCount(message.guild.id)
         name = await getHeroName(message.guild.id)
         if count == 0:
-            clue = str(getHeroAttr(name))
+            clue = str(await getHeroField(name, "primary_attr"))
             await message.channel.send(f"The main attribute of the hero is {clue}")
         elif count == 1:
-            clue = str(getHeroAttack(name))
+            clue = str(await getHeroField(name, "attack_type"))
             await message.channel.send(f"The main attack of the hero is {clue}")
         elif count == 2:
-            clue = str(getHeroLegs(name))
+            clue = str(await getHeroField(name, "legs"))
             await message.channel.send(f"The hero has {clue} legs")
         else:
             await message.channel.send("Ran out of clues use ,reveal to reveal the hero")

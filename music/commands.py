@@ -47,8 +47,8 @@ SPOTIFY_EXECUTOR = ThreadPoolExecutor(max_workers=4, thread_name_prefix="spotify
 IDLE_TIMEOUT_SECONDS = int(os.environ.get("SPOTIFY_IDLE_TIMEOUT_SECONDS", "600"))
 IDLE_CHECK_INTERVAL_SECONDS = 30
 
-_idle_tasks = {}  # str(member_id) -> asyncio.Task
-_link_tasks = {}  # str(member_id) -> asyncio.Task polling a pending link
+_idle_tasks: dict[str, asyncio.Future] = {}  # by str(member_id)
+_link_tasks: dict[str, asyncio.Future] = {}  # by str(member_id), polling a pending link
 
 
 def _executor_call(loop, func, *args):

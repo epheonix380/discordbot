@@ -8,10 +8,11 @@ A Discord bot built with discord.py, using Django for its database models.
 | `,time` | Show, save and convert time zones |
 | `,nsfw` | Reply to a message to hide it behind a spoiler |
 | `,choose` / `,choices` | Pick randomly from a list, or save a list |
+| `,remind` | Remind you or someone else later |
 | `,activity`, `,summary` | Server and member activity |
 | `,subscribe <steam app id>` | Post when a Steam game updates |
 | `,play`, `,spotify unlink` | Play Spotify in a voice channel (Premium only) |
-| `,admin` | Set the NSFW and Guess the Hero channels |
+| `,admin` | Set the NSFW and Guess the Hero channels (needs Manage Server) |
 | `/ping` | Ping everyone in a voice channel |
 | `/hero`, `/guess` | Guess the Hero (Dota 2) |
 
@@ -50,12 +51,12 @@ set up. It is reset whenever the container is recreated.
 
 ### Running without Docker
 
-This is quicker to iterate on. It needs Python 3.9, the Postgres client headers
+This is quicker to iterate on. It needs Python 3.13, the Postgres client headers
 (`libpq-dev` on Debian and Ubuntu) and a C compiler. `,play` also needs `ffmpeg`
 and `librespot`.
 
 ```bash
-python3.9 -m venv .venv && source .venv/bin/activate
+python3.13 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt -r requirements-dev.txt
 python manage.py migrate
 python main.py
@@ -67,6 +68,7 @@ CI runs these on every pull request, and also builds the Docker image:
 
 ```bash
 ruff check .
+mypy .
 python manage.py test
 python scripts/smoke_test.py   # starts the bot without connecting to Discord
 ```

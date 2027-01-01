@@ -43,9 +43,8 @@ from helpers.statsStore import addGuildActivity, getGuildActivity
 from commands.activity import handleActivity
 from commands.help import helpHandler
 from commands.summary import handleSummary
-from commands.gym import handleDailyGym, handleGymOptIn, sendGymMessage, handleGym
 from commands.gameSubscription import subscribe, checkGameVersions
-from helpers.reminders import handleReminderCheck, addReminder,handleReminderAdd
+from helpers.reminders import handleReminderCheck, handleReminderAdd
 from commands.automagic import automagic
 from music.commands import handle_play, handle_spotify
 
@@ -165,10 +164,14 @@ async def on_ready():
     print("Ready!")
 
 async def tick():
-    # await handleDailyGym(client=client)
     print("Tick!")
     await checkGameVersions(client=client)
-    #await handleReminderCheck(client=client)
+
+
+async def reminder_job() -> None:
+    # Its own job, so a slow game update check does not delay reminders.
+    if client.is_ready():
+        await handleReminderCheck(client=client)
 
 
 HEARTBEAT_FILE = os.getenv("HEARTBEAT_FILE", "/tmp/discordbot-heartbeat")
@@ -198,12 +201,23 @@ async def cleanup_job():
 
 scheduler = AsyncIOScheduler()
 scheduler.add_job(tick, 'interval', minutes=5)
+scheduler.add_job(reminder_job, 'interval', minutes=1)
 # Run cleanup shortly after boot and every 5 minutes thereafter.
 scheduler.add_job(cleanup_job, 'interval', minutes=5, next_run_time=datetime.now(timezone.utc) + timedelta(seconds=30))
-scheduler.start()
-loop = asyncio.get_event_loop()
-loop.create_task(client.start(TOKEN))
-loop.create_task(heartbeat())
-loop.run_forever()
 
 
+async def run() -> None:
+    scheduler.start()
+    # Keep the reference: asyncio may otherwise drop a running task.
+    heartbeat_task = asyncio.create_task(heartbeat())
+    try:
+        async with client:
+            await client.start(TOKEN)
+    finally:
+        heartbeat_task.cancel()
+
+
+if __name__ == '__main__':
+    if not TOKEN:
+        raise SystemExit("TOKEN is not set. Copy .env.example to .env and fill it in.")
+    asyncio.run(run())

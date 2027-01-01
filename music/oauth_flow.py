@@ -34,7 +34,7 @@ PENDING_TTL_SECONDS = 900
 
 _lock = threading.Lock()
 # str(user_id) -> pending record (see start_link)
-_pending = {}
+_pending: dict[str, dict] = {}
 _generation = 0
 
 

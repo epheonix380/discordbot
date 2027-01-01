@@ -290,7 +290,7 @@ class LibrespotProcess:
 
 # ----- per-member registry ---------------------------------------------
 
-_processes = {}
+_processes: dict[str, "LibrespotProcess"] = {}
 _registry_lock = threading.Lock()
 
 
