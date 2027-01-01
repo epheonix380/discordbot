@@ -35,7 +35,7 @@ packaging==26.4
 propcache==0.5.4
 protobuf==7.37.1
 pycparser==3.12
-pynacl==1.5.0
+pynacl==1.6.2
 sqlparse==0.6.1
 tzlocal==5.4.5
 urllib3==2.8.1

@@ -1,5 +1,5 @@
 django-stubs==5.2.9
-djangorestframework-stubs==3.16.9
+djangorestframework-stubs==3.18.2
 mypy==2.5.0
 ruff==0.17.8
 types-pytz==2026.6.0.20261223
