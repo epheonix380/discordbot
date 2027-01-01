@@ -1,0 +1,79 @@
+target-version = "py39"
+extend-exclude = ["storage/migrations"]
+
+[lint]
+select = [
+    "E4", "E7", "E9", "F",  # real errors: bad imports, undefined or unused names
+    "ANN",                  # every function is annotated
+    "ASYNC",                # no blocking calls inside async functions
+    "B",                    # likely bugs
+    "BLE", "E722",          # no blanket exception handlers
+    "DTZ",                  # timezone-aware datetimes
+    "PLE",                  # pylint errors
+    "RUF006",               # keep a reference to asyncio tasks
+    "S",                    # security: hardcoded passwords, requests without timeout
+    "T20",                  # logging instead of print
+    "TID251",               # the banned imports below
+]
+ignore = [
+    "S101",          # assert is fine
+    "S311",          # random picks a choice here, it is not used for security
+    "S603", "S607",  # subprocesses run fixed commands
+]
+
+[lint.extend-per-file-ignores]
+# Intentional exceptions, not legacy.
+"helpers/db.py" = ["TID251"]                 # it wraps the banned function
+"scripts/smoke_test.py" = ["E402", "S105"]  # sets a dummy token before importing
+
+[lint.flake8-tidy-imports.banned-api]
+"asgiref.sync.sync_to_async".msg = "Use helpers.db.sync_to_async, which survives a database restart."
+
+# Code from before these rules. When you work on a file, fix it and trim its entry.
+# Don't add new ones.
+[lint.per-file-ignores]
+"automod/nsfw.py" = ["ANN001", "ANN201", "ASYNC210", "ASYNC230", "BLE001", "E722", "S112", "S113", "T201"]
+"backend/brocken.py" = ["F401"]
+"backend/settings.py" = ["E712", "T201"]
+"commands/activity.py" = ["ANN201"]
+"commands/admin.py" = ["ANN001", "ANN201"]
+"commands/automagic.py" = ["ANN201", "DTZ001", "F841"]
+"commands/choices.py" = ["ANN001", "ANN201"]
+"commands/gameSubscription.py" = ["ANN001", "ANN201", "ANN202", "F401", "S113", "T201"]
+"commands/guessTheHero.py" = ["ANN201", "F401", "F541", "F821", "F841"]
+"commands/gym.py" = ["ANN001", "ANN201", "ANN204", "ASYNC251", "DTZ001", "DTZ005", "DTZ007", "E722", "F541", "T201"]
+"commands/help.py" = ["ANN201"]
+"commands/music/player.py" = ["ANN201", "F841"]
+"commands/nsfw.py" = ["ANN201", "ASYNC210", "ASYNC230", "S113"]
+"commands/summary.py" = ["ANN201", "T201"]
+"commands/ticTacToe.py" = ["ANN001", "ANN201", "ANN204", "E741", "F401"]
+"commands/time.py" = ["ANN201", "ANN202", "DTZ001", "F541", "T201"]
+"deploy/discordbot_monitor.py" = ["ANN001", "ANN002", "ANN201", "ANN202", "F401", "S310", "T201"]
+"helpers/choiceStore.py" = ["ANN001", "ANN201"]
+"helpers/db.py" = ["ANN001", "ANN002", "ANN003", "ANN201", "ANN202"]
+"helpers/dota2Heroes.py" = ["ANN001", "ANN201", "S113"]
+"helpers/gamesStore.py" = ["ANN001", "ANN201"]
+"helpers/getNSFWChannel.py" = ["ANN001", "ANN201"]
+"helpers/gthStore.py" = ["ANN001", "ANN201"]
+"helpers/guildStore.py" = ["ANN001", "ANN201"]
+"helpers/observability.py" = ["ANN001", "ANN201", "ANN202", "ANN204"]
+"helpers/reminders.py" = ["ANN001", "ANN201", "ASYNC251", "DTZ001", "DTZ007", "E722", "F841", "T201"]
+"helpers/spotifyStore.py" = ["ANN001", "ANN201"]
+"helpers/statsStore.py" = ["ANN001", "ANN201", "DTZ005", "F401"]
+"helpers/timeStrore.py" = ["ANN001", "ANN201"]
+"helpers/timeUtils.py" = ["ANN201"]
+"main.py" = ["ANN201", "ASYNC230", "E402", "E722", "F401", "F811", "F841", "RUF006", "S108", "T201"]
+"manage.py" = ["ANN201"]
+"music/commands.py" = ["ANN001", "ANN002", "ANN201", "ANN202"]
+"music/credentials.py" = ["ANN001", "ANN201", "ANN202"]
+"music/librespot_process.py" = ["ANN001", "ANN003", "ANN201", "ANN202", "ANN204"]
+"music/oauth_flow.py" = ["ANN001", "ANN201", "ANN202"]
+"music/pcm_source.py" = ["ANN001", "ANN201", "ANN204"]
+"music/playback.py" = ["ANN001", "ANN201"]
+"music/spotify_auth.py" = ["ANN001", "ANN201", "ANN202", "ANN204", "S105", "S310"]
+"nudity/__init__.py" = ["F401"]
+"nudity/nudenet.py" = ["ANN001", "ANN201", "ANN202", "ANN204", "B006"]
+"storage/models.py" = ["DTZ005"]
+"storage/serializers.py" = ["ANN001", "ANN201"]
+"storage/tests.py" = ["ANN001", "ANN201", "ANN202", "F401"]
+"storage/views.py" = ["F401"]

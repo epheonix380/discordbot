@@ -1,6 +1,6 @@
 """Spotify OAuth: the device authorization grant, and token refresh.
 
-Replaces librespot-python's `librespot.oauth.OAuth`. See LIBRESPOT_RUST_PLAN.md
+Replaces librespot-python's `librespot.oauth.OAuth`. See docs/history/LIBRESPOT_RUST_PLAN.md
 Part 5.2 for why the whole Python librespot dependency goes away.
 
 Two things here are non-obvious. Both were established live.

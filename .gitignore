@@ -1,4 +1,6 @@
 .env
+.env.*
+!.env.example
 *.png
 /cache
 /temp
@@ -9,6 +11,13 @@
 *.jpg
 *.jpeg
 *.mp4
+*.mov
+*.webp
+
+# local databases, data dumps and activity exports - contain real user data
+*.sqlite3
+*.sqlite3-journal
+*.xlsx
 
 # --- deployment / local state (added 2026-07-18) ---
 # backups/ contains a plaintext .env copy and a DB dump - never commit

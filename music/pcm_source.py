@@ -13,7 +13,7 @@ entirely on backpressure from whatever reads it. Remove the bound (or make the
 writer drop instead of block) and librespot races through the user's queue at
 decode speed -- measured in the 2026-08-15 spike at ~37 minutes of audio in 6.5
 minutes of wall clock, which presents in the Spotify app as tracks skipping
-past at high speed. See LIBRESPOT_RUST_PLAN.md Step 0.
+past at high speed. See docs/history/LIBRESPOT_RUST_PLAN.md Step 0.
 
 The other half of the same coin: while a device is registered but idle,
 librespot writes *nothing* (measured: 3840 bytes across 272 idle seconds). So

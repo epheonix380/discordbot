@@ -1,6 +1,6 @@
 """One librespot process per linked Discord member, supervised.
 
-Data path (LIBRESPOT_RUST_PLAN.md 3.2):
+Data path (docs/history/LIBRESPOT_RUST_PLAN.md 3.2):
 
     Spotify CDN -> librespot (decrypt + decode -> 44.1kHz s16le)
                 -> OS pipe                       <- kernel; Python not involved

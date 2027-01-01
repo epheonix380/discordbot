@@ -1,0 +1,6 @@
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Spotify's own public client ID, not a secret"
+regexes = ['''65b708073fc0480ea92a077233ca87bd''']

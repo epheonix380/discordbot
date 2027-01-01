@@ -1,7 +1,7 @@
 """The Spotify link flow: start a device authorization, poll until approved.
 
 **Why there is no callback server here** (read before "fixing" it -- full
-evidence in LIBRESPOT_RUST_PLAN.md 5.2 and music/spotify_auth.py's docstring):
+evidence in docs/history/LIBRESPOT_RUST_PLAN.md 5.2 and music/spotify_auth.py's docstring):
 
 librespot needs a token minted by Spotify's first-party keymaster client, and
 keymaster's redirect whitelist is Spotify's own -- it rejects any callback we

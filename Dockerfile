@@ -1,4 +1,4 @@
-# --- librespot (Rust): the Spotify Connect receiver. See LIBRESPOT_RUST_PLAN.md ---
+# --- librespot (Rust): the Spotify Connect receiver. See docs/history/LIBRESPOT_RUST_PLAN.md ---
 #
 # Built from source because the project publishes no binaries (the v0.8.0
 # GitHub release has zero assets).

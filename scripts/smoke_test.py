@@ -44,12 +44,12 @@ passed = False
 _tree_init = app_commands.CommandTree.__init__
 
 
-def record_tree(self, *args, **kwargs):
+def record_tree(self: app_commands.CommandTree, *args: object, **kwargs: object) -> None:
     _tree_init(self, *args, **kwargs)
     trees.append(self)
 
 
-async def check(client):
+async def check(client: discord.Client) -> None:
     names = {command.name for command in trees[0].get_commands()}
     missing = EXPECTED_COMMANDS - names
     assert not missing, f"slash commands not registered: {missing}"
@@ -68,12 +68,12 @@ async def check(client):
     message.channel.send.assert_awaited_once()
 
 
-async def fake_start(self, *args, **kwargs):
+async def fake_start(self: discord.Client, *args: object, **kwargs: object) -> None:
     global passed
     try:
         await check(self)
         passed = True
-    except BaseException:
+    except BaseException:  # noqa: BLE001 - anything at all is a failure
         traceback.print_exc(file=sys.__stderr__)
     finally:
         # main.py ends in loop.run_forever(); this lets it return.
@@ -89,5 +89,5 @@ requests.get = MagicMock(
 
 runpy.run_path(str(ROOT / "main.py"), run_name="__main__")
 
-print("Smoke test passed" if passed else "Smoke test FAILED", file=sys.__stdout__)
+sys.__stdout__.write("Smoke test passed\n" if passed else "Smoke test FAILED\n")
 sys.exit(0 if passed else 1)

@@ -1,0 +1,31 @@
+version: 2
+updates:
+  - package-ecosystem: pip
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      # One PR for the routine updates. Major versions get a PR each.
+      minor-and-patch:
+        update-types: [ minor, patch ]
+        # pytz ships the time zone database, so new or changed zones only reach
+        # the bot through an update. On its own it is quick to merge.
+        exclude-patterns: [ pytz ]
+
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+    ignore:
+      # A new Python version needs requirements.txt reworked, so do it by hand.
+      - dependency-name: python
+        update-types: [ version-update:semver-major, version-update:semver-minor ]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: [ "*" ]

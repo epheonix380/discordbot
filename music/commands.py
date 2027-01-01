@@ -15,7 +15,7 @@ The flow, end to end:
 Nothing plays as a result of `,play` itself. The bot becomes a Spotify Connect
 device named "Discord Bot"; playback starts when the user picks it in their own
 Spotify app. Free-text search / `,play <track>` were removed deliberately and
-must not come back -- see SPOTIFY_CONTEXT.md's "Scope change".
+must not come back -- see docs/history/SPOTIFY_CONTEXT.md's "Scope change".
 """
 import asyncio
 import json
