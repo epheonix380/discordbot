@@ -4,6 +4,12 @@ __pycache__/
 *.pyc
 *.pyo
 .env
+.env.*
+*.sqlite3
+*.xlsx
+logs/
+backups/
+docs/
 *.mov
 *.mp4
 Pipfile

@@ -1,0 +1,104 @@
+name: CI
+
+on:
+  push:
+    branches: [ "production" ]
+  pull_request:
+    branches: [ "production" ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# The job names below are what branch protection requires before a merge.
+# Renaming one means updating the required checks in the repository settings.
+jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+    - uses: actions/checkout@v7
+    - uses: actions/setup-python@v7
+      with:
+        python-version-file: .python-version
+    - run: pip install -r requirements-dev.txt
+    - run: ruff check --output-format=github .
+
+  secrets:
+    name: Secret scan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+    - uses: actions/checkout@v7
+      with:
+        fetch-depth: 0
+    - name: Scan the history of this branch
+      run: |
+        docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.24.2 \
+          git /repo --log-opts=HEAD --redact --verbose
+
+  test:
+    name: Tests
+    # Pinned: ubuntu-latest moved to a release with no Python 3.9 build, which
+    # broke every run with "Version 3.9 with arch x64 not found".
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      postgres: &postgres
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: discord_bot
+        ports: [ "5432:5432" ]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s
+          --health-timeout 5s --health-retries 10
+    env:
+      ENVIRONMENT: CI
+      DATABASE_URL: postgresql://postgres:ci@127.0.0.1:5432/discord_bot
+    steps:
+    - uses: actions/checkout@v7
+    - uses: actions/setup-python@v7
+      with:
+        python-version-file: .python-version
+        cache: pip
+    - name: Install dependencies
+      run: pip install -r requirements.txt
+    - name: Django system check
+      run: python manage.py check
+    - name: Run the test suite
+      run: python manage.py test
+
+  image:
+    name: Image builds and bot starts
+    runs-on: ubuntu-24.04
+    # The first build compiles librespot from source; later ones use the cache.
+    timeout-minutes: 60
+    services:
+      postgres: *postgres
+    steps:
+    - uses: actions/checkout@v7
+    - uses: docker/setup-buildx-action@v4
+    - name: Build the production image
+      uses: docker/build-push-action@v7
+      with:
+        context: .
+        load: true
+        tags: discordbot:ci
+        build-args: CARGO_BUILD_JOBS=4
+        cache-from: type=gha
+        cache-to: type=gha,mode=max
+    - name: Check librespot runs
+      run: docker run --rm --entrypoint librespot discordbot:ci --version
+    - name: Migrate and start the bot
+      run: |
+        docker run --rm --network host \
+          -e ENVIRONMENT=CI \
+          -e DATABASE_URL=postgresql://postgres:ci@127.0.0.1:5432/discord_bot \
+          --entrypoint sh discordbot:ci \
+          -c "python manage.py migrate --noinput && python scripts/smoke_test.py"

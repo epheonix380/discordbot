@@ -1,7 +1,7 @@
 # CLAUDE.md — operating guide for this Discord bot
 
 Read this first. It is the durable "how this thing runs and how it breaks" guide.
-For the deployment-migration backstory see `CONTEXT.md`; this file is about
+For the deployment-migration backstory see `docs/CONTEXT.md`; this file is about
 keeping the bot **alive and healthy** day to day.
 
 ---
@@ -142,4 +142,7 @@ docker compose down
 - Do not weaken the watchdog to trust Docker's restart policy for stopped
   containers.
 - One instance only. Host Postgres stays; don't migrate data into a container.
-- `logs/` and generated media are runtime-only and git-ignored.
+- `logs/`, `*.sqlite3`, spreadsheets and generated media are runtime-only and
+  git-ignored. They hold user data: never commit them.
+- Contributor setup, lint rules and PR rules live in `README.md` and
+  `CONTRIBUTING.md`.

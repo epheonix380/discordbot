@@ -3,7 +3,7 @@
 **Purpose:** onboard a fresh agent fast. **For day-to-day operation and failure
 modes, read `CLAUDE.md` first** — it is the durable operating guide. This file is
 the migration/deployment history plus a log of incidents. The
-`PLAN.md` / `STEP_N.md` files are the original 2026-07-18 deployment work.
+`history/PLAN.md` / `history/STEP_N.md` files are the original 2026-07-18 deployment work.
 
 ---
 
@@ -83,7 +83,7 @@ cd /root/discordbot && docker compose build && systemctl restart discordbot
 
 | Step | Status | Notes |
 |---|---|---|
-| 0 — Survey & plan | ✅ done | `PLAN.md`, `CONTEXT.md` written |
+| 0 — Survey & plan | ✅ done | `history/PLAN.md`, `CONTEXT.md` written |
 | 1 — Backups | ✅ done | `backups/` — pg dump (33 tables), worktree tarball, `.env` copy |
 | 2 — Move to `production` | ✅ done | now on `be9c70a`; old work at tag `pre-migration-librespot-20260718` |
 | 3 — Deployment overlay + heartbeat | ✅ done | `docker-compose.yml` rewritten, heartbeat added to `main.py` |
@@ -107,7 +107,7 @@ discord-bot.service (old)        -> masked      # cannot be started by accident
 **Do not "simplify" `deploy/discordbot-watchdog.sh` to defer to Docker's restart policy when the
 container is not running.** Docker does *not* apply restart policies to a container stopped by
 `docker stop`/`docker kill` — it stays exited forever. An earlier version of the watchdog assumed
-it did, and left the bot down indefinitely. Found by test B in `STEP_7.md`. The watchdog must
+it did, and left the bot down indefinitely. Found by test B in `history/STEP_7.md`. The watchdog must
 actively `docker compose up -d`.
 
 To take the bot down on purpose: `touch /run/discordbot.maintenance` (self-clears on reboot).
@@ -115,11 +115,11 @@ To take the bot down on purpose: `touch /run/discordbot.maintenance` (self-clear
 ### Files created so far
 - `deploy/discordbot.service` — compose lifecycle, enabled at boot (**installs to `/etc/systemd/system/`**)
 - `deploy/discordbot-watchdog.{sh,service,timer}` — restarts on stale heartbeat (**script installs to `/usr/local/bin/`**)
-- `docker-compose.yml` — rewritten; see `STEP_3.md` for each deviation from upstream and why
+- `docker-compose.yml` — rewritten; see `history/STEP_3.md` for each deviation from upstream and why
 
 ## Decisions already made (don't relitigate)
 
-- Compose + systemd, **not** Kubernetes — rationale in `PLAN.md` §2.
+- Compose + systemd, **not** Kubernetes — rationale in `history/PLAN.md` §2.
 - Keep host postgres; do **not** migrate data into a container.
 - Old `librespot` commits get tagged, not deleted.
 

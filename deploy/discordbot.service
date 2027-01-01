@@ -1,6 +1,6 @@
 [Unit]
 Description=Discord bot (docker compose)
-Documentation=file:///root/discordbot/PLAN.md
+Documentation=file:///root/discordbot/docs/history/PLAN.md
 # Requires= (not Wants=) so we never start without the docker daemon.
 Requires=docker.service
 After=docker.service network-online.target postgresql.service

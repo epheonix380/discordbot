@@ -1,6 +1,6 @@
 from unittest.mock import AsyncMock, MagicMock, patch
 from asgiref.sync import async_to_sync
-from django.test import TestCase
+from django.test import TestCase, TransactionTestCase
 from storage.models import Guild, TimeZone, Member, GuildMemberMap, MemberTimeZoneMap, BotIgnoreChannels
 from django.core.exceptions import ValidationError
 from django.db.utils import IntegrityError
@@ -49,7 +49,9 @@ class MemberTestCase(TestCase):
             Member.full_clean(tz)
 
 
-class TimeAddCommandTestCase(TestCase):
+# TransactionTestCase, because helpers.db closes the connection around each call.
+# On Postgres that would kill the transaction TestCase wraps every test in.
+class TimeAddCommandTestCase(TransactionTestCase):
     def _make_message(self, content, author_id=123456789123456789):
         message = MagicMock()
         message.content = content

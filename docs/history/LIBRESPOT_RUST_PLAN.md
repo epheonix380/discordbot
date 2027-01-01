@@ -29,9 +29,9 @@ Part 6 (idle timeout, multi-user cap).
 **Acceptance evidence — the full chain, live, 2026-08-22:**
 
 ```
-04:31:01 music.commands:      linked Spotify for member 218174413604913152
+04:31:01 music.commands:      linked Spotify for member <member-id>
 04:31:01 music.spotify_auth:  Spotify rotated a refresh token; persisting the new one
-04:31:01 music.credentials:   persisted rotated refresh token for member 218174413604913152
+04:31:01 music.credentials:   persisted rotated refresh token for member <member-id>
 04:31:01 music.librespot_process: spawned librespot for member … (pid 193 -> ffmpeg pid 195)
 04:31:01 music.commands:      librespot ready for member … in 0.15s
 04:31:02 librespot_core::session]  Authenticated as '<spotify-user>' !
