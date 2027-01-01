@@ -1,160 +1,202 @@
-import discord
 import datetime
+import logging
 import re
+from typing import Optional
+
+import discord
 import pytz
-import time as TIME
+
 from helpers.db import sync_to_async  # resilient wrapper: reconnects after a Postgres restart
-from storage.models import Member, MemberReminder
-from storage.serializers import MemberReminderSerializer
 from helpers.timeStrore import getDefaultTimezone, getFormat
+from storage.models import Member, MemberReminder
+
+logger = logging.getLogger(__name__)
+
+# How late a reminder may still be sent, for example after a restart. Older ones
+# are retired unsent, so nobody gets a pile of reminders from long ago.
+MAX_LATENESS = datetime.timedelta(hours=1)
+
+# Reminder text comes from users, so it must not be able to ping a whole server.
+SAFE_MENTIONS = discord.AllowedMentions(everyone=False, roles=False, users=True)
+
+# Leaves room for the rest of the message in Discord's 2000 characters.
+MAX_TEXT_LENGTH = 1800
+
+USAGE = (
+    "Use `,remind me to <task> in <number> days/hours/minutes` or "
+    "`,remind me to <task> at <hh:mm>`. Mention someone instead of `me` to remind them."
+)
+NO_TIMEZONE = (
+    "No default timezone found, set one first using:\n```,time default <city-name>```"
+)
+
 
 @sync_to_async
-def getMembersHelper():
-    qs =  MemberReminder.objects.filter(isComplete=False, time__lte=datetime.datetime.now(tz=datetime.timezone.utc))
-    serialized = MemberReminderSerializer(qs, many=True)
-    data = serialized.data
-    return data
+def getDueReminders(now: datetime.datetime) -> list[MemberReminder]:
+    return list(
+        MemberReminder.objects.filter(isComplete=False, time__lte=now)
+        .select_related("member")
+        .order_by("time")
+    )
+
 
 @sync_to_async
-def getSingleMemberHelper(member_id):
-    qs =  MemberReminder.objects.filter(member__member_id=member_id, isComplete=False, time__lte=datetime.datetime.now(tz=datetime.timezone.utc))
-    serialized = MemberReminderSerializer(qs, many=True)
-    data = serialized.data
-    return data
-
-@sync_to_async
-def updateReminder(id:str, newTime:datetime.datetime, tzTime:datetime.datetime):
-    memberReminder = MemberReminder.objects.get(id=id)
-    if newTime == tzTime:
-        memberReminder.delete()
+def finishReminder(reminder: MemberReminder, now: datetime.datetime) -> None:
+    """Retire a reminder, or move a repeating one to its next time."""
+    if reminder.frequency > datetime.timedelta(0):
+        missed = (now - reminder.time) // reminder.frequency
+        reminder.time += reminder.frequency * (missed + 1)
     else:
-        memberReminder.time=newTime
-        memberReminder.save()
-
-@sync_to_async
-def deleteReminder(id:str):
-    memberReminder = MemberReminder.objects.get(id=id)
-    memberReminder.delete()
-
-async def handleReminderCheck(client:discord.Client):
-    reminders = await getMembersHelper()
-    currentTime = datetime.datetime.now(tz=datetime.timezone.utc)
-    TIME.sleep(0)
-    for reminder in reminders:
-        TIME.sleep(0)
-        try:
-            time = datetime.datetime.strptime((reminder["time"]), "%Y-%m-%d %H:%M:%S.%f")
-        except:
-            try:
-                time = datetime.datetime.strptime((reminder["time"]), "%Y-%m-%d %H:%M:%S")
-            except:
-                print(f"Error parsing time: {reminder['time']}")
-                continue
-        print(f"Parsed correctly: {reminder['time']}")
-        if (reminder["frequency"][2:3] == ":"):
-            freq = datetime.datetime.strptime(reminder["frequency"], '%H:%M:%S')
-            frequency = datetime.timedelta(hours=freq.hour, minutes=freq.minute, seconds=freq.second)
-        else:  
-            freq = datetime.datetime.strptime(reminder["frequency"][-8:-1:], '%H:%M:%S')
-            freq1 = datetime.timedelta(hours=freq.hour, minutes=freq.minute, seconds=freq.second)
-            freq2 = datetime.timedelta(days=int(reminder["frequency"][:-9:]))
-            frequency = freq1 + freq2
-        member = reminder["member"]
-        tzTime = time.replace(tzinfo=datetime.timezone.utc)
-        if tzTime<currentTime and tzTime+datetime.timedelta(minutes=5)>currentTime:
-            if reminder["target"] is not None:
-                channel:discord.guild.GuildChannel = await client.fetch_channel(int(reminder["origin_channel"]))
-                await channel.send(content=f"<@{reminder['target']}> reminder to {reminder['reminder_text']}")
-            else:
-                user:discord.User = await client.fetch_user(str(member["member_id"]))
-                user_dm = await user.create_dm()
-                await user_dm.send(f"Reminder to: {reminder['reminder_text']}")
-            newTime = tzTime + frequency
-            await updateReminder(id=str(reminder["id"]), newTime=newTime, tzTime=tzTime)
-        elif tzTime<currentTime:
-            await deleteReminder(id=str(reminder["id"]))
-
-async def handleReminderList(client:discord.Client, message:discord.Message):
-    reminders = await getSingleMemberHelper(member_id=message.author.id)
-    print(reminders)
-                       
-
-
-@sync_to_async
-def addReminder(member_id:str,origin_guild:str,origin_channel:str, target:str, reminder_text:str, time:datetime.datetime, frequency:datetime.timedelta = datetime.timedelta(seconds=0), isComplete:bool = False):
-    member = Member.objects.get(member_id=member_id)
-    reminder = MemberReminder(member=member,origin_guild=origin_guild, origin_channel=origin_channel, reminder_text=reminder_text, time=time, frequency=frequency, isComplete=isComplete, target=target)
+        reminder.isComplete = True
     reminder.save()
 
-def checkRegex(regex):
-    return regex is not None
 
-async def handleReminderAdd(message:discord.Message):
-    inRegex = re.search("(?<=(\sin\s))[\w\W]+?(?=$|( to )|( repeat after ))",message.content)
-    onRegex = re.search("(?<=(\son\s))[\w\W]+?(?=$|( to )|( repeat after ))",message.content)
-    atRegex = re.search("(?<=(\sat\s))[\w\W]+?(?=$|( to )|( repeat after ))",message.content)
-    toRegex = re.search("(?<=(\sto\s))[\w\W]+?(?=$|( in )|( at )|( on )|( repeat after ))",message.content)
-    repeatRegex = re.search("(?<=( repeat after ))[\D\d]+?(?=$|( in)|( at)|( on)|( to))", message.content)
-    to = ""
-    origin_guild = message.guild.id
-    origin_channel = message.channel.id
-    target = None
-    split = message.content.split(" ")
-    if split[1] == "me":
-        target = None
-    elif split[1].startswith("<@") and split[1].endswith(">"):
-        target = split[1][2:-1:1]
-    if checkRegex(toRegex):
-        to = toRegex.group(0)
-    amount = 0 + (1 if checkRegex(inRegex) else 0) + (1 if checkRegex(onRegex) else 0) + (1 if checkRegex(atRegex) else 0)
-    if amount == 1:
-        days = 0
-        hours = 0
-        minutes = 0
-        if checkRegex(inRegex):
-            inGroup = inRegex.group(0)
-            daysRegex = re.search("[\d]+?(?=\s+?((days)|(day)))",inGroup)
-            hourRegex = re.search("[\d]+?(?=\s+?((hours)|(hour)|(hrs)|(hr)|(h)))",inGroup)
-            minuteRegex = re.search("[\d]+?(?=\s+?((min)|(mins)|(minutes)|(minute)))",inGroup)
-            if checkRegex(daysRegex):
-                days = int(daysRegex.group(0))
-            if checkRegex(hourRegex):
-                hours = int(hourRegex.group(0))
-            if checkRegex(minuteRegex):
-                minutes = int(minuteRegex.group(0))
-            now = datetime.datetime.now(tz=datetime.timezone.utc)
-            future_time = now + datetime.timedelta(days=days, hours=hours, minutes=minutes)
-            await addReminder(member_id=message.author.id, reminder_text=to, time=future_time, target=target, origin_guild=origin_guild, origin_channel=origin_channel)
-            await message.channel.send(f"I'll remind {'you' if target is None else '<@' + target + '>'} in {str(days)+' days, ' if days>0 else ''}{str(hours)+' hours, ' if hours>0 else ''}{str(minutes)+' minutes' if minutes>0 else ''} to {to}")
-        elif checkRegex(onRegex):
-            print(onRegex.group(0))
-        elif checkRegex(atRegex):
-            atGroup = atRegex.group(0)
-            hourRegex = re.search("[\d]{1,2}(?=\s?((pm)|(:)|(am)))",atGroup)
-            minuteRegex = re.search("(?<=(:))[\d]{2}", atGroup)
-            pmRegex = re.search("(?<=\d)(pm)", atGroup)
-            userTimezone = await getDefaultTimezone(message.author.id)
-            if userTimezone is None:
-                content = "No default timezone found:\nThis version of the command requires you to set a default timezone if you do not want to set one you can use this command instead:\n```,time convert <time> <from-city-name> to <to-city-name>```\nOr you can set your default timezone using this command:\n```,time default <city-name>```"
-                return await message.channel.send(content)
-            if checkRegex(hourRegex):
-                hours = int(hourRegex.group(0))
-                if checkRegex(pmRegex):
-                    if(pmRegex.group(0) == "pm"):
-                        hours = (hours + 12)%24
-            if checkRegex(minuteRegex):
-                minutes = int(minuteRegex.group(0))
-            fromTimeZone = pytz.timezone(userTimezone)
-            today = datetime.datetime.now(tz=fromTimeZone)
-            future_time = fromTimeZone.localize(datetime.datetime(year=today.year, month=today.month, day=today.day, hour=hours, minute=minutes))
-            if (future_time < today):
-                future_time = future_time + datetime.timedelta(days=1)
-            timeFormat = await getFormat(message.author.id)
-            formatedTimeString = future_time.strftime(timeFormat)
-            await addReminder(member_id=message.author.id, reminder_text=to, time=future_time, target=target, origin_guild=origin_guild, origin_channel=origin_channel)
-            await message.channel.send(f"I'll remind {'you' if target is None else '<@' + target + '>'} at {formatedTimeString}")
-        
-    elif amount > 1:
-        await message.channel.send("Too many identifiers")
+async def sendReminder(client: discord.Client, reminder: MemberReminder) -> None:
+    if reminder.target is not None:
+        channel = await client.fetch_channel(int(reminder.origin_channel))
+        await channel.send(
+            f"<@{reminder.target}> reminder to {reminder.reminder_text}",
+            allowed_mentions=SAFE_MENTIONS,
+        )
     else:
-        await message.channel.send("Too little identifiers")
+        user = await client.fetch_user(int(reminder.member.member_id))
+        await user.send(f"Reminder to: {reminder.reminder_text}")
+
+
+async def handleReminderCheck(client: discord.Client) -> None:
+    now = datetime.datetime.now(tz=datetime.timezone.utc)
+    for reminder in await getDueReminders(now):
+        if now - reminder.time > MAX_LATENESS:
+            logger.warning("Reminder %s is too old to send", reminder.id)
+        else:
+            try:
+                await sendReminder(client, reminder)
+            except (discord.Forbidden, discord.NotFound) as e:
+                # Closed DMs or a deleted channel: trying again will not help.
+                logger.warning("Could not deliver reminder %s: %s", reminder.id, e)
+            except discord.HTTPException as e:
+                logger.warning("Will retry reminder %s: %s", reminder.id, e)
+                continue
+        await finishReminder(reminder, now)
+
+
+@sync_to_async
+def addReminder(
+    member_id: int,
+    origin_guild: int,
+    origin_channel: int,
+    target: Optional[str],
+    reminder_text: str,
+    time: datetime.datetime,
+) -> None:
+    member, _ = Member.objects.get_or_create(member_id=member_id)
+    MemberReminder.objects.create(
+        member=member,
+        origin_guild=origin_guild,
+        origin_channel=origin_channel,
+        target=target,
+        reminder_text=reminder_text,
+        time=time,
+    )
+
+
+def parseDuration(text: str) -> datetime.timedelta:
+    """Read "2 days 3 hours 5 min". Zero when there is no duration in it."""
+
+    def amount(unit: str) -> int:
+        match = re.search(rf"(\d+)\s*(?:{unit})\b", text, re.IGNORECASE)
+        return int(match.group(1)) if match else 0
+
+    return datetime.timedelta(
+        days=amount("days?"),
+        hours=amount("hours?|hrs?|h"),
+        minutes=amount("minutes?|mins?|m"),
+    )
+
+
+def parseClock(text: str) -> Optional[datetime.time]:
+    """Read "13:00", "1:30pm" or "1pm". None when it is not a valid time."""
+    match = re.search(r"\b(\d{1,2})(?::(\d{2}))?\s*(am|pm)?\b", text, re.IGNORECASE)
+    if match is None or (match.group(2) is None and match.group(3) is None):
+        return None
+    hour, minute = int(match.group(1)), int(match.group(2) or 0)
+    if match.group(3):
+        if not 1 <= hour <= 12:
+            return None
+        hour = hour % 12 + (12 if match.group(3).lower() == "pm" else 0)
+    if hour > 23 or minute > 59:
+        return None
+    return datetime.time(hour=hour, minute=minute)
+
+
+def nextOccurrence(clock: datetime.time, now: datetime.datetime) -> datetime.datetime:
+    """The next time a local clock shows this, in the pytz time zone of `now`."""
+    day = now.date()
+    time = now.tzinfo.localize(datetime.datetime.combine(day, clock))
+    if time <= now:
+        # Localized again rather than adding 24 hours, which is wrong across DST.
+        day += datetime.timedelta(days=1)
+        time = now.tzinfo.localize(datetime.datetime.combine(day, clock))
+    return time
+
+
+DURATION_PHRASE = re.compile(
+    r"\sin\s+((?:\d{1,6}\s*(?:days?|hours?|hrs?|h|minutes?|mins?|m)\b(?:\s*,)?(?:\s+and\b)?\s*)+)",
+    re.IGNORECASE,
+)
+CLOCK_PHRASE = re.compile(
+    r"\sat\s+(\d{1,2}(?::\d{2}\s*(?:am|pm)?|\s*(?:am|pm)))(?!\S)", re.IGNORECASE
+)
+
+
+async def handleReminderAdd(message: discord.Message) -> None:
+    async def reply(content: str) -> None:
+        await message.channel.send(content, allowed_mentions=SAFE_MENTIONS)
+
+    command = re.match(r",remind\s+(?:me|<@!?(\d+)>)(?=\s)(.*)", message.content, re.DOTALL)
+    if command is None:
+        return await reply(USAGE)
+    target, request = command.groups()
+    who = "you" if target is None else f"<@{target}>"
+
+    if " repeat after " in request:
+        return await reply("Repeating reminders are not supported yet")
+    duration, clock = DURATION_PHRASE.search(request), CLOCK_PHRASE.search(request)
+    if duration and clock:
+        return await reply("Use either `in` or `at`, not both")
+    when = duration or clock
+    if when is None:
+        return await reply(USAGE)
+
+    # The time can come before or after the task, so cut it out first.
+    task = re.search(r"\sto\s+(.+)", request[: when.start()] + " " + request[when.end() :], re.DOTALL)
+    if task is None:
+        return await reply(USAGE)
+    text = task.group(1).strip()[:MAX_TEXT_LENGTH]
+
+    if duration:
+        delay = parseDuration(duration.group(1))
+        if not datetime.timedelta(0) < delay <= datetime.timedelta(days=3650):
+            return await reply(USAGE)
+        time = datetime.datetime.now(tz=datetime.timezone.utc) + delay
+        confirmation = f"I'll remind {who} in {duration.group(1).strip()} to {text}"
+    else:
+        parsed = parseClock(clock.group(1))
+        if parsed is None:
+            return await reply(USAGE)
+        timezone = await getDefaultTimezone(message.author.id)
+        if timezone is None:
+            return await reply(NO_TIMEZONE)
+        time = nextOccurrence(parsed, datetime.datetime.now(tz=pytz.timezone(timezone)))
+        timeFormat = await getFormat(message.author.id)
+        confirmation = f"I'll remind {who} at {time.strftime(timeFormat)} to {text}"
+
+    await addReminder(
+        member_id=message.author.id,
+        origin_guild=message.guild.id,
+        origin_channel=message.channel.id,
+        target=target,
+        reminder_text=text,
+        time=time,
+    )
+    await reply(confirmation)

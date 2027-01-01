@@ -1,8 +1,8 @@
 """Check that the bot actually starts, without connecting to Discord.
 
 Runs the real main.py (every import, django.setup(), command registration, the
-scheduler) with two things replaced: discord.Client.start, and the OpenDota
-request made at import time. Then checks that:
+scheduler) with discord.Client.start replaced and HTTP requests
+failing, as starting must not depend on another service. Then checks that:
 
   - the slash commands are registered,
   - the database answers through helpers.db and has its tables, and
@@ -82,10 +82,7 @@ async def fake_start(self: discord.Client, *args: object, **kwargs: object) -> N
 
 app_commands.CommandTree.__init__ = record_tree
 discord.Client.start = fake_start
-# An OpenDota outage should not fail CI.
-requests.get = MagicMock(
-    return_value=MagicMock(json=lambda: [{"localized_name": "Axe"}])
-)
+requests.get = MagicMock(side_effect=requests.ConnectionError("offline"))
 
 runpy.run_path(str(ROOT / "main.py"), run_name="__main__")
 

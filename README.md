@@ -8,10 +8,11 @@ A Discord bot built with discord.py, using Django for its database models.
 | `,time` | Show, save and convert time zones |
 | `,nsfw` | Reply to a message to hide it behind a spoiler |
 | `,choose` / `,choices` | Pick randomly from a list, or save a list |
+| `,remind` | Remind you or someone else later |
 | `,activity`, `,summary` | Server and member activity |
 | `,subscribe <steam app id>` | Post when a Steam game updates |
 | `,play`, `,spotify unlink` | Play Spotify in a voice channel (Premium only) |
-| `,admin` | Set the NSFW and Guess the Hero channels |
+| `,admin` | Set the NSFW and Guess the Hero channels (needs Manage Server) |
 | `/ping` | Ping everyone in a voice channel |
 | `/hero`, `/guess` | Guess the Hero (Dota 2) |
 

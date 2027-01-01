@@ -21,6 +21,7 @@ async def helpHandler(message:discord.Message):
             """)
         elif (instructions[1] == "admin"):
             await message.channel.send("""
+            These need the Manage Server permission
             ```,admin nsfw [CHANNEL]``` to set the nsfw channel of the server
             ```,admin guessTheHero [Channel]``` to set the guess the hero channel of the server
             """)
@@ -29,14 +30,11 @@ async def helpHandler(message:discord.Message):
             ```,activity``` get the activity on this server
             ```,admin @user``` get the activity of user on this server
             """)
-        elif (instructions[1] == "gym"):
+        elif (instructions[1] == "remind"):
             await message.channel.send("""
-            ```,gym time``` gets your checkin time for the gym checkin. This is in your default timezone
-            ```,gym time <time>``` sets your checkin time for the gym checkin. This is in your default timezone
-            ```,time default <city name>``` sets your default timezone to city name
-            ```,gym checkin``` manually checkin, this is incase you want to do it earlier in  the  day or if the bot has not sent the message for some reason
-            ```,gym register``` register for the exercise challenge!
-            ```,gym status``` gives you the current stats for your gymming sessions and how much youu owe
+            ```,remind me to [TASK] in [NUMBER] days/hours/minutes``` to get a DM after that long
+            ```,remind me to [TASK] at [hh:mm]``` to get a DM at that time in your default timezone
+            ```,remind @user to [TASK] in [NUMBER] minutes``` to remind someone else in this channel
             """)
         elif (instructions[1] == "spotify"):
             await message.channel.send("""
@@ -59,8 +57,8 @@ async def helpHandler(message:discord.Message):
         ,admin\n
         SERVER STATS: These command shows server stats for individuals and the server as a whole. Use ,help activity for more info
         ,activity\n
-        Exercise Logging: These commands help log your daily exercise for the challenge! Use ,help gym for more info
-        ,gym\n
+        REMINDERS: Get reminded of something later. Use ,help remind for more info
+        ,remind\n
         Pinging voice channels: These commands help you ping all the members of a specific voice channel, please note this is a discord command
         /ping\n
         SPOTIFY: Register the bot as a Spotify Connect device in your voice channel, then control playback from the Spotify app (Premium required). Use ,help spotify for more info

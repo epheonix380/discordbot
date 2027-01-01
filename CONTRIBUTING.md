@@ -44,7 +44,7 @@ longer apply. Don't add new ones.
 
 ## Tests
 
-Tests are in `storage/tests.py`. If a test calls anything that uses `helpers.db`,
+Tests are in `storage/`, in `tests.py` and `test_*.py`. If a test calls anything that uses `helpers.db`,
 use `TransactionTestCase` rather than `TestCase`. `helpers.db` closes the database
 connection, which breaks `TestCase` on Postgres.
 
