@@ -7,8 +7,6 @@ from .models import (
     GameVersion,
     GameVersionSubscriptions,
     Guild,
-    Member,
-    MemberGymDay,
     MemberTimeZoneMap,
     TimeZone,
     WeightedGuildActivity,
@@ -44,19 +42,6 @@ class WeightedGuildActivitySerializer(serializers.ModelSerializer):
         model = WeightedGuildActivity
         fields = ['dateTime','channel_id','startingMessage']
         
-class MemberSerializer(serializers.ModelSerializer):
-    time_zone: "serializers.SlugRelatedField[TimeZone]" = serializers.SlugRelatedField(slug_field="time_zone", read_only=True)
-    class Meta:
-        model=Member
-        fields = ['member_id',"isGym", "gymCheckinTime", "lastGymCheckinDate","time_zone"]
-
-class MemberGymDaySerializer(serializers.ModelSerializer):
-    member = MemberSerializer(read_only=True)
-    date = serializers.DateField(read_only=True)
-    class Meta:
-        model=MemberGymDay
-        fields = ["member","date","isGym"]
-
 class ChannelSerializer(serializers.ModelSerializer):
     guild: "serializers.SlugRelatedField[Guild]" = serializers.SlugRelatedField(slug_field="guild_id", read_only=True)
     class Meta:

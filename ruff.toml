@@ -36,7 +36,6 @@ ignore = [
 "commands/automagic.py" = ["ANN201", "DTZ001", "F841"]
 "commands/gameSubscription.py" = ["ANN001", "ANN201", "ANN202", "F401", "S113", "T201"]
 "commands/guessTheHero.py" = ["ANN201", "F401", "F541", "F841"]
-"commands/gym.py" = ["ANN001", "ANN201", "ANN204", "ASYNC251", "DTZ001", "DTZ005", "DTZ007", "E722", "F541", "T201"]
 "commands/help.py" = ["ANN201"]
 "commands/music/player.py" = ["ANN201", "F841"]
 "commands/nsfw.py" = ["ANN201", "ASYNC210", "ASYNC230", "S113"]

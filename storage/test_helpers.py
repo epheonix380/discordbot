@@ -21,7 +21,6 @@ from helpers import (
     timeStrore,
 )
 from helpers.db import sync_db, sync_to_async
-from helpers.timeUtils import getTimeFromString
 from storage.models import (
     Guild,
     GuildActivity,
@@ -170,10 +169,6 @@ class TimeStoreTestCase(TransactionTestCase):
         self.assertEqual([zone["time_zone"] for zone in zones], ["Asia/Bangkok"])
         self.assertTrue(async_to_sync(timeStrore.removeTimezone)(1, "Asia/Bangkok"))
         self.assertFalse(async_to_sync(timeStrore.removeTimezone)(1, "Asia/Bangkok"))
-
-    def test_time_from_string(self) -> None:
-        self.assertEqual(getTimeFromString("09:05"), datetime.time(9, 5))
-        self.assertEqual(getTimeFromString("1:30pm"), datetime.time(13, 30))
 
 
 class StatsStoreTestCase(TransactionTestCase):
