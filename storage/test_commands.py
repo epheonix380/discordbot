@@ -9,7 +9,9 @@ from asgiref.sync import async_to_sync
 from django.test import SimpleTestCase, TransactionTestCase
 
 from commands.admin import admin
-from commands.guessTheHero import auto_complete, saveHeroName
+from commands.choices import choices, saveChoices
+from commands.guessTheHero import auto_complete, guessHero, guessTheHeroHandler, saveHeroName
+from commands.summary import handleSummary
 from helpers import dota2Heroes
 from helpers.reminders import (
     handleReminderAdd,
@@ -17,7 +19,14 @@ from helpers.reminders import (
     nextOccurrence,
     parseClock,
 )
-from storage.models import Guild, Member, MemberReminder, TimeZone
+from storage.models import (
+    GuessTheHero,
+    Guild,
+    Member,
+    MemberReminder,
+    TimeZone,
+    WeightedGuildActivity,
+)
 
 UTC = datetime.timezone.utc
 
@@ -207,3 +216,73 @@ class ReminderDeliveryTestCase(TransactionTestCase):
         for reminder, complete in ((closed, True), (outage, False), (fine, True)):
             reminder.refresh_from_db()
             self.assertEqual(reminder.isComplete, complete)
+
+
+class ChoicesTestCase(TransactionTestCase):
+    def choose(self, content: str) -> str:
+        message = make_message(content)
+        message.reference, message.delete = None, AsyncMock()
+        async_to_sync(choices)(message)
+        message.delete.assert_awaited_once()
+        return sent(message)
+
+    def test_new_options(self) -> None:
+        for content in (",choose a, b", ",choose a,b"):
+            self.assertRegex(self.choose(content), r"^Choosing from these options:\na, +b\nChose:\n ?[ab]$")
+
+    def test_saved_options(self) -> None:
+        message = make_message(",choices lunch pho,ramen")
+        message.delete = AsyncMock()
+        async_to_sync(saveChoices)(message)
+        for content in (",choose", ",choose lunch"):
+            self.assertRegex(self.choose(content), r"options:\npho, ramen\nChose:\n(pho|ramen)$")
+
+    def test_nothing_saved(self) -> None:
+        for content in (",choose", ",choose lunch"):
+            self.assertIn("No saved choices", self.choose(content))
+
+    def test_reply_drops_the_last_choice(self) -> None:
+        message = make_message(",choose")
+        message.delete = AsyncMock()
+        old = MagicMock(content="Choosing from these options:\na, b\nChose:\na")
+        message.channel.fetch_message = AsyncMock(return_value=old)
+        async_to_sync(choices)(message)
+        self.assertEqual(sent(message), "Choosing from these options:\nb\nChose:\nb")
+
+
+class GuessTheHeroTestCase(TransactionTestCase):
+    def setUp(self) -> None:
+        self.game = GuessTheHero.objects.create(guild_id="222", message_id="7", hero_name="Axe")
+
+    def test_slash_guess_answers_the_interaction_once(self) -> None:
+        for hero in ("Lina", "Axe", "Axe"):  # wrong, right, already guessed
+            interaction = MagicMock(guild_id=222)
+            interaction.channel.send = AsyncMock(return_value=MagicMock(add_reaction=AsyncMock()))
+            interaction.response.send_message = AsyncMock()
+            async_to_sync(guessHero)(interaction, hero)
+            interaction.response.send_message.assert_awaited_once()
+        self.game.refresh_from_db()
+        self.assertEqual((self.game.guessed, self.game.guess_count), (True, 1))
+
+    def test_reply_guesses_count_towards_that_game(self) -> None:
+        for content in ("lina", "axe"):
+            message = make_message(content)
+            message.id, message.attachments, message.reference.message_id = 99, [], 7
+            message.reply, message.add_reaction = AsyncMock(), AsyncMock()
+            async_to_sync(guessTheHeroHandler)(message)
+        self.assertIn("in 1 guesses", message.reply.call_args.args[0])
+        self.game.refresh_from_db()
+        self.assertEqual((self.game.guessed, self.game.guess_count), (True, 1))
+
+
+class SummaryTestCase(TransactionTestCase):
+    def test_times_use_the_members_zone(self) -> None:
+        WeightedGuildActivity.objects.create(
+            guild=Guild.objects.create(guild_id="222"), activity=30, channel_id="3", startingMessage="9"
+        )
+        WeightedGuildActivity.objects.update(dateTime=datetime.datetime(2026, 1, 1, 20, tzinfo=UTC))
+        Member.objects.create(member_id="111", time_zone=TimeZone.objects.create(time_zone="Asia/Bangkok"))
+        message = make_message(",summary")
+        async_to_sync(handleSummary)(message)
+        content = message.channel.send.call_args.kwargs["content"]
+        self.assertEqual(content, "At 03:00 on 02-01-2026 https://discord.com/channels/222/3/9")
