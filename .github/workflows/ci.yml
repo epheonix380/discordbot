@@ -65,6 +65,7 @@ jobs:
         context: .
         load: true
         tags: discordbot:ci
+        build-args: CARGO_BUILD_JOBS=4
         cache-from: type=gha
         cache-to: type=gha,mode=max
     - name: Check librespot runs

@@ -4,7 +4,7 @@
 
 # Warning Dev Mode will affect live bot as well #
 
-Runs in Docker (Python 3.9.13 base image, see `Dockerfile`).
+Runs in Docker (Python 3.9 base image, see `Dockerfile`).
 
 Build the image:
 ```
